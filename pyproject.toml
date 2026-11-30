@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smart-disk-organizer"
-version = "2.1.0"
+version = "2.2.0"
 description = "The all-in-one, developer-first Windows disk organizer & architecture optimizer with NTFS Junction preservation, safe Recycle Bin sweeps, and Agent-Native CLI."
 readme = "README.md"
 requires-python = ">=3.8"

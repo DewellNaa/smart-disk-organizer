@@ -25,6 +25,7 @@ from .core.radar import scan_installers, scan_radar
 from .core.recycler import safe_recycle
 from .core.relocate import relocate_directory, scan_appdata
 from .core.system import configure_utf8_io, format_size, read_history, render_bar
+from .core.treemap import generate_treemap_html
 from .core.vhdx import compact_vhdx
 
 
@@ -217,6 +218,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_vhdx.add_argument("--no-shutdown", action="store_true", help="Do not run `wsl --shutdown` before compacting")
     p_vhdx.add_argument("--execute", action="store_true", help="Actually compact the VHDX file (requires Administrator)")
     p_vhdx.add_argument("--json", action="store_true", help="Output structured JSON")
+
+    # treemap
+    p_tm = sub.add_parser("treemap", help="Multi-threaded scan + offline interactive HTML5 Treemap report (WizTree-style)")
+    p_tm.add_argument("path", help="Directory or drive root to visualize")
+    p_tm.add_argument("--out", help="Output HTML file path (default: ~/.smart-disk-organizer/reports/)")
+    p_tm.add_argument("--max-depth", type=int, default=4, help="Maximum interactive drill-down depth (default: 4)")
+    p_tm.add_argument("--workers", type=int, default=None, help="Concurrent scan worker threads (default: auto)")
+    p_tm.add_argument("--open", action="store_true", dest="open_browser", help="Open generated HTML treemap in default browser")
+    p_tm.add_argument("--json", action="store_true", help="Output structured JSON metadata")
 
     return parser
 
@@ -546,6 +556,27 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print("Run as Administrator with `--execute` to reclaim physical space.")
             else:
                 print(f"[EXECUTED] Compacted via {res['method']}: saved {res['saved_str']}")
+        return 0
+
+    if args.command == "treemap":
+        res = generate_treemap_html(
+            args.path,
+            output_path=args.out,
+            max_depth=args.max_depth,
+            workers=args.workers,
+            open_browser=args.open_browser,
+        )
+        if args.json:
+            _emit_json(res)
+        else:
+            if not res.get("ok"):
+                print(f"Error: {res.get('error')}")
+                return 1
+            print(
+                f"Treemap generated in {res['elapsed_sec']}s ({res['workers']} threads) | "
+                f"Total: {res['total_str']} ({res['total_files']:,} files)"
+            )
+            print(f"Report: {res['output_path']}")
         return 0
 
     return 0

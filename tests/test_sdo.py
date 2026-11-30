@@ -24,6 +24,7 @@ from sdo.core.system import append_history, is_junction_or_reparse, read_history
 
 
 from unittest.mock import MagicMock, patch
+from sdo.core.treemap import generate_treemap_html, scan_tree_concurrent  # noqa: E402
 from sdo.core.vhdx import build_diskpart_script, compact_vhdx  # noqa: E402
 
 
@@ -190,6 +191,23 @@ class TestSmartDiskOrganizerV2(unittest.TestCase):
             self.assertEqual(ana["ai_classified_count"], 1)
             media_names = [it["name"] for it in ana["plan"]["04_Media_Entertainment"]]
             self.assertIn("BlenderRenders2026", media_names)
+
+    def test_concurrent_treemap_html_generation(self) -> None:
+        tdir = self.tmp_dir / "tm_root"
+        (tdir / "alpha").mkdir(parents=True)
+        (tdir / "beta").mkdir(parents=True)
+        (tdir / "alpha" / "big.bin").write_bytes(b"A" * 100_000)
+        (tdir / "beta" / "small.txt").write_text("hello", encoding="utf-8")
+
+        out_html = self.tmp_dir / "report.html"
+        res = generate_treemap_html(tdir, output_path=out_html, max_depth=3, workers=4, open_browser=False)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["total_files"], 2)
+        self.assertGreaterEqual(res["total_bytes"], 100_005)
+        self.assertTrue(out_html.exists())
+        html_text = out_html.read_text(encoding="utf-8")
+        self.assertIn("squarify", html_text)
+        self.assertIn("big.bin", html_text)
 
 
 if __name__ == "__main__":

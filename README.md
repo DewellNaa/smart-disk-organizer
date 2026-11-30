@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.1
+# Smart Disk Organizer (`sdo`) v2.2
 
 <div align="center">
 
@@ -87,7 +87,10 @@ sdo relocate "C:\Users\You\AppData\Roaming\LargeApp" --execute
 sdo compress D:\OldProjects --algo lzx
 sdo compress D:\OldProjects --algo lzx --execute
 
-# 8. Hunt leftover installers, large files, and exact duplicates
+# 8. Multi-threaded interactive HTML5 Treemap (WizTree-style, offline, click to zoom + copy sdo commands)
+sdo treemap D:\Workspaces --open
+
+# 9. Hunt leftover installers, large files, and exact duplicates
 sdo installers --min-size-mb 10
 sdo radar --drives C,D --min-size-mb 500
 sdo dedupe D:\Downloads --min-size-mb 10

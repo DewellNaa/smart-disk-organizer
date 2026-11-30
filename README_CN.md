@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.1
+# Smart Disk Organizer (`sdo`) v2.2
 
 <div align="center">
 
@@ -68,6 +68,9 @@ sdo relocate "C:\Users\你的用户名\AppData\Roaming\LargeApp" --execute
 # 目录级 NTFS LZX 无损压缩评估与执行
 sdo compress D:\OldArchive --algo lzx
 sdo compress D:\OldArchive --algo lzx --execute
+
+# 多线程极速扫描 + 离线交互式 HTML5 矩形树图（对标 WizTree，点击色块下钻 + 一键复制治理命令）
+sdo treemap D:\Workspaces --open
 
 # 遗留安装包猎手 / 全盘大文件雷达 / 重复文件查重
 sdo installers --min-size-mb 10

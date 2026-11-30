@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import heapq
 import os
 import time
@@ -45,26 +46,62 @@ def scan_radar(
     drives: Optional[List[str]] = None,
     min_size_mb: float = 500.0,
     top_n: int = 30,
+    workers: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Scan fixed drives for the largest files using a min-heap (skipping cloud placeholders & junctions)."""
+    """Scan fixed drives concurrently for the largest files (skipping cloud placeholders & junctions)."""
     target_drives = drives or get_fixed_drives()
     min_bytes = int(min_size_mb * 1024 * 1024)
+    max_workers = workers or min(16, (os.cpu_count() or 4) * 2)
+
+    def _scan_branch(branch_root: str) -> tuple[List[tuple[int, str]], int]:
+        local_heap: List[tuple[int, str]] = []
+        local_count = 0
+        stack = [branch_root]
+        while stack:
+            cur = stack.pop()
+            try:
+                with os.scandir(cur) as it:
+                    for entry in it:
+                        try:
+                            if is_junction_or_reparse(entry) or is_offline_cloud_file(entry):
+                                continue
+                            if entry.is_dir(follow_symlinks=False):
+                                low = entry.name.lower()
+                                if low in SYSTEM_EXCLUDED_DIRS or low in SKIP_RADAR_DIRS:
+                                    continue
+                                stack.append(entry.path)
+                            elif entry.is_file(follow_symlinks=False):
+                                local_count += 1
+                                sz = entry.stat(follow_symlinks=False).st_size
+                                if sz >= min_bytes:
+                                    if len(local_heap) < top_n:
+                                        heapq.heappush(local_heap, (sz, entry.path))
+                                    elif sz > local_heap[0][0]:
+                                        heapq.heapreplace(local_heap, (sz, entry.path))
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+        return local_heap, local_count
+
     heap: List[tuple[int, str]] = []
     scanned_files = 0
+    branches: List[str] = []
 
-    def _walk(path: str) -> None:
-        nonlocal scanned_files
+    for d in target_drives:
+        root = d if os.path.isdir(d) else f"{d.strip().upper().rstrip(':')}:\\"
+        if not os.path.isdir(root):
+            continue
         try:
-            with os.scandir(path) as it:
+            with os.scandir(root) as it:
                 for entry in it:
                     try:
                         if is_junction_or_reparse(entry) or is_offline_cloud_file(entry):
                             continue
                         if entry.is_dir(follow_symlinks=False):
                             low = entry.name.lower()
-                            if low in SYSTEM_EXCLUDED_DIRS or low in SKIP_RADAR_DIRS:
-                                continue
-                            _walk(entry.path)
+                            if low not in SYSTEM_EXCLUDED_DIRS and low not in SKIP_RADAR_DIRS:
+                                branches.append(entry.path)
                         elif entry.is_file(follow_symlinks=False):
                             scanned_files += 1
                             sz = entry.stat(follow_symlinks=False).st_size
@@ -78,10 +115,15 @@ def scan_radar(
         except Exception:
             pass
 
-    for d in target_drives:
-        root = d if os.path.isdir(d) else f"{d.strip().upper().rstrip(':')}:\\"
-        if os.path.isdir(root):
-            _walk(root)
+    if branches:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            for sub_heap, sub_cnt in pool.map(_scan_branch, branches):
+                scanned_files += sub_cnt
+                for item in sub_heap:
+                    if len(heap) < top_n:
+                        heapq.heappush(heap, item)
+                    elif item[0] > heap[0][0]:
+                        heapq.heapreplace(heap, item)
 
     top_items = sorted(heap, key=lambda x: x[0], reverse=True)
     rows = [
