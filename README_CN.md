@@ -34,7 +34,7 @@
 ## 快速安装与上手
 
 ```bash
-git clone https://github.com/tugg86722-create/smart-disk-organizer.git
+git clone https://github.com/DewellNaa/smart-disk-organizer.git
 cd smart-disk-organizer
 pip install -e .
 ```

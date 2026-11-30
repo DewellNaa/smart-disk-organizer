@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-pip install git+https://github.com/tugg86722-create/smart-disk-organizer.git
+pip install git+https://github.com/DewellNaa/smart-disk-organizer.git
 ```
 
 Or run directly from source without external dependencies (Python 3.8+ stdlib only):

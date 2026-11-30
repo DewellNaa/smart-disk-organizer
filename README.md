@@ -43,7 +43,7 @@ Developers and power users on Windows face two painful storage problems at once:
 
 ### From Source (Zero External Dependencies)
 ```bash
-git clone https://github.com/tugg86722-create/smart-disk-organizer.git
+git clone https://github.com/DewellNaa/smart-disk-organizer.git
 cd smart-disk-organizer
 pip install -e .
 ```
@@ -118,7 +118,7 @@ Copy `taxonomy.example.json` to `taxonomy.json` (in your current directory or `~
 ## AI Agent Integration
 
 Point your AI coding agent directly at `llms.txt`:
-> Install and use Smart Disk Organizer by reading `https://raw.githubusercontent.com/tugg86722-create/smart-disk-organizer/main/llms.txt`
+> Install and use Smart Disk Organizer by reading `https://raw.githubusercontent.com/DewellNaa/smart-disk-organizer/main/llms.txt`
 
 Or drop `SKILL.md` into your agent's skills directory. All commands expose clean `--json` output and safe dry-run defaults.
 

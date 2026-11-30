@@ -40,9 +40,9 @@ yaml = ["PyYAML>=6.0"]
 dev = ["pytest>=7.0", "pyinstaller>=6.0"]
 
 [project.urls]
-Homepage = "https://github.com/tugg86722-create/smart-disk-organizer"
-Repository = "https://github.com/tugg86722-create/smart-disk-organizer.git"
-Issues = "https://github.com/tugg86722-create/smart-disk-organizer/issues"
+Homepage = "https://github.com/DewellNaa/smart-disk-organizer"
+Repository = "https://github.com/DewellNaa/smart-disk-organizer.git"
+Issues = "https://github.com/DewellNaa/smart-disk-organizer/issues"
 
 [project.scripts]
 sdo = "sdo.cli:main"
