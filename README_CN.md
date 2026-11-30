@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.0
+# Smart Disk Organizer (`sdo`) v2.1
 
 <div align="center">
 
@@ -73,6 +73,13 @@ sdo compress D:\OldArchive --algo lzx --execute
 sdo installers --min-size-mb 10
 sdo radar --drives C,D --min-size-mb 500
 sdo dedupe D:\Downloads --min-size-mb 10
+
+# WSL2 / Docker VHDX 虚拟盘发现与瘦身（默认仅预览，加 --execute 需管理员权限）
+sdo compact-vhdx
+sdo compact-vhdx "C:\Users\你的用户名\AppData\Local\Docker\wsl\disk\docker_data.vhdx" --execute
+
+# 可选本地 AI（Ollama / OpenAI 兼容接口）仅凭元数据兜底分类未命中目录
+sdo analyze D: --ai --ai-model gemma3:4b
 
 # 白名单保护与操作历史审计
 sdo whitelist add D:\ImportantVault

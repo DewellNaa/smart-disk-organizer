@@ -23,6 +23,10 @@ from sdo.core.radar import scan_installers  # noqa: E402
 from sdo.core.system import append_history, is_junction_or_reparse, read_history  # noqa: E402
 
 
+from unittest.mock import MagicMock, patch
+from sdo.core.vhdx import build_diskpart_script, compact_vhdx  # noqa: E402
+
+
 class TestSmartDiskOrganizerV2(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -154,6 +158,38 @@ class TestSmartDiskOrganizerV2(unittest.TestCase):
         self.assertEqual(len(hist), 1)
         self.assertEqual(cli_main(["whitelist", "list", "--json"]), 0)
         self.assertEqual(cli_main(["history", "--json"]), 0)
+        self.assertEqual(cli_main(["compact-vhdx", "--json"]), 0)
+
+    def test_vhdx_dry_run_and_diskpart_script(self) -> None:
+        fake_vhdx = self.tmp_dir / "ext4.vhdx"
+        fake_vhdx.write_bytes(b"0" * 4096)
+        script = build_diskpart_script(str(fake_vhdx))
+        self.assertIn("attach vdisk readonly", script)
+        self.assertIn("compact vdisk", script)
+
+        res = compact_vhdx(fake_vhdx, execute=False)
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["dry_run"])
+        self.assertEqual(res["size_bytes"], 4096)
+
+    def test_ai_fallback_classifier_mocked(self) -> None:
+        drive_sim = self.tmp_dir / "ai_drive"
+        drive_sim.mkdir()
+        mystery = drive_sim / "BlenderRenders2026"
+        mystery.mkdir()
+
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps(
+            {"choices": [{"message": {"content": '{"BlenderRenders2026": "04_Media_Entertainment"}'}}]}
+        ).encode("utf-8")
+        mock_resp.__enter__.return_value = mock_resp
+
+        with patch("urllib.request.urlopen", return_value=mock_resp):
+            ana = analyze_drive(str(drive_sim), use_ai=True)
+            self.assertTrue(ana["ok"])
+            self.assertEqual(ana["ai_classified_count"], 1)
+            media_names = [it["name"] for it in ana["plan"]["04_Media_Entertainment"]]
+            self.assertIn("BlenderRenders2026", media_names)
 
 
 if __name__ == "__main__":

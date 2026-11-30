@@ -25,6 +25,7 @@ from .core.radar import scan_installers, scan_radar
 from .core.recycler import safe_recycle
 from .core.relocate import relocate_directory, scan_appdata
 from .core.system import configure_utf8_io, format_size, read_history, render_bar
+from .core.vhdx import compact_vhdx
 
 
 def _emit_json(data: Any) -> None:
@@ -129,6 +130,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_ana.add_argument("drive", nargs="?", default="D:", help="Target drive or directory (default: D:)")
     p_ana.add_argument("--drive", dest="drive_opt", help="Alias for drive (v1 compatibility)")
     p_ana.add_argument("--config", help="Path to custom taxonomy.json / taxonomy.yaml")
+    p_ana.add_argument("--ai", action="store_true", help="Use local Ollama / OpenAI-compatible LLM for unclassified items")
+    p_ana.add_argument("--ai-base-url", default="http://127.0.0.1:11434/v1", help="OpenAI-compatible base URL (default: Ollama)")
+    p_ana.add_argument("--ai-model", default="gemma3:4b", help="Model name for AI fallback classification")
     p_ana.add_argument("--json", action="store_true", help="Output structured JSON")
 
     # organize
@@ -137,6 +141,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_org.add_argument("--drive", dest="drive_opt", help="Alias for drive (v1 compatibility)")
     p_org.add_argument("--category", help="Only organize a specific category bucket")
     p_org.add_argument("--config", help="Path to custom taxonomy.json / taxonomy.yaml")
+    p_org.add_argument("--ai", action="store_true", help="Use local Ollama / OpenAI-compatible LLM for unclassified items")
+    p_org.add_argument("--ai-base-url", default="http://127.0.0.1:11434/v1", help="OpenAI-compatible base URL (default: Ollama)")
+    p_org.add_argument("--ai-model", default="gemma3:4b", help="Model name for AI fallback classification")
     p_org.add_argument("--execute", action="store_true", help="Actually move files and create Junctions")
     p_org.add_argument("--json", action="store_true", help="Output structured JSON")
 
@@ -203,6 +210,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_hist = sub.add_parser("history", help="Show structured audit history of cleanups, moves, and rollbacks")
     p_hist.add_argument("--limit", type=int, default=30, help="Number of recent records (default: 30)")
     p_hist.add_argument("--json", action="store_true", help="Output structured JSON")
+
+    # compact-vhdx
+    p_vhdx = sub.add_parser("compact-vhdx", help="Discover or compact WSL2/Docker .vhdx virtual disks (Optimize-VHD / diskpart)")
+    p_vhdx.add_argument("path", nargs="?", help="Path to .vhdx file (omit to discover WSL2/Docker VHDX files)")
+    p_vhdx.add_argument("--no-shutdown", action="store_true", help="Do not run `wsl --shutdown` before compacting")
+    p_vhdx.add_argument("--execute", action="store_true", help="Actually compact the VHDX file (requires Administrator)")
+    p_vhdx.add_argument("--json", action="store_true", help="Output structured JSON")
 
     return parser
 
@@ -282,7 +296,13 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.command == "analyze":
         drv = args.drive_opt or args.drive
-        res = analyze_drive(drv, config_path=args.config)
+        res = analyze_drive(
+            drv,
+            config_path=args.config,
+            use_ai=args.ai,
+            ai_base_url=args.ai_base_url,
+            ai_model=args.ai_model,
+        )
         if args.json:
             _emit_json(res)
         else:
@@ -290,13 +310,18 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(f"Error: {res.get('error')}")
                 return 1
             print(f"Drive: {res['drive']} | Rules: {res['config_source']} | Planned: {res['planned_count']}")
+            if res.get("ai_classified_count"):
+                print(f"AI Fallback Classified: {res['ai_classified_count']} items")
+            if res.get("ai_warning"):
+                print(f"[AI Warning] {res['ai_warning']}")
             for cat, items in res["plan"].items():
                 if not items:
                     continue
                 print(f"\n[{cat}] ({len(items)} items)")
                 for it in items:
                     tag = " [Junction]" if it["junction_required"] else ""
-                    print(f"  - {it['name']}{tag}")
+                    ai_tag = " [AI]" if it.get("classified_by") == "ai" else ""
+                    print(f"  - {it['name']}{tag}{ai_tag}")
             if res["unclassified"]:
                 print(f"\n[Unclassified] ({len(res['unclassified'])} items — untouched)")
                 for u in res["unclassified"][:20]:
@@ -310,6 +335,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             category_filter=args.category,
             config_path=args.config,
             execute=args.execute,
+            use_ai=args.ai,
+            ai_base_url=args.ai_base_url,
+            ai_model=args.ai_model,
         )
         if args.json:
             _emit_json(res)
@@ -494,6 +522,30 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"Audit History (last {len(records)} events):")
             for rec in records:
                 print(f"  [{rec['timestamp']}] {rec['event']:<15} {rec['summary']}")
+        return 0
+
+    if args.command == "compact-vhdx":
+        res = compact_vhdx(
+            vhdx_path=args.path,
+            execute=args.execute,
+            shutdown_wsl=not args.no_shutdown,
+        )
+        if args.json:
+            _emit_json(res)
+        else:
+            if not res.get("ok"):
+                print(f"Error: {res.get('error')}")
+                return 1
+            if res.get("mode") == "discover":
+                print(f"Discovered {res['count']} VHDX images (Total: {res['total_str']}):")
+                for v in res["vhdx_files"]:
+                    print(f"  - [{v['kind']:<7}] {v['size_str']}  {v['path']}")
+            elif res.get("dry_run"):
+                print(f"[DRY-RUN] Ready to compact {res['path']} ({res['size_str']})")
+                print("Diskpart fallback script:\n" + res["diskpart_script"])
+                print("Run as Administrator with `--execute` to reclaim physical space.")
+            else:
+                print(f"[EXECUTED] Compacted via {res['method']}: saved {res['saved_str']}")
         return 0
 
     return 0

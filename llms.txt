@@ -36,5 +36,7 @@ python disk_organizer.py --help
 - `sdo radar --drives C,D --min-size-mb 500 --json` — Find largest files across fixed drives.
 - `sdo installers --json` — Hunt leftover `.exe`/`.msi`/`.iso` installers in Downloads & Desktop.
 - `sdo dedupe <dir> --min-size-mb 10 --json` — 3-stage exact duplicate finder (size -> 4KB head/tail -> full BLAKE2b).
+- `sdo compact-vhdx [path] --json` — Discover WSL2/Docker `.vhdx` virtual disks or compact them safely (`--execute` requires Admin).
+- `sdo analyze D: --ai --ai-model gemma3:4b --json` — Optional local Ollama / OpenAI-compatible metadata-only AI fallback classifier.
 - `sdo whitelist add|remove|list <path>` — Protect paths from ever being touched.
 - `sdo history --json` — Read structured audit history.

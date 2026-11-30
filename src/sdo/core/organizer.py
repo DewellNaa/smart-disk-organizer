@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from ..config import is_whitelisted, load_taxonomy_config, load_whitelist
+from .ai_classifier import classify_unclassified_with_ai
 from .system import (
     append_history,
     create_junction,
@@ -42,6 +43,10 @@ def _is_active_download(name: str, active_exts: set[str]) -> bool:
 def analyze_drive(
     drive: str = "D:",
     config_path: Optional[str] = None,
+    use_ai: bool = False,
+    ai_base_url: str = "http://127.0.0.1:11434/v1",
+    ai_model: str = "gemma3:4b",
+    ai_api_key: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Scan drive root and build a non-destructive PARA + Johnny.Decimal classification plan."""
     cfg = load_taxonomy_config(config_path)
@@ -99,6 +104,34 @@ def analyze_drive(
         else:
             unclassified.append(item_info)
 
+    ai_classified_count = 0
+    ai_warning: Optional[str] = None
+    if use_ai and unclassified:
+        try:
+            ai_map = classify_unclassified_with_ai(
+                unclassified,
+                taxonomy,
+                base_url=ai_base_url,
+                model=ai_model,
+                api_key=ai_api_key,
+            )
+            remaining: List[Dict[str, Any]] = []
+            for item in unclassified:
+                cat = ai_map.get(item["name"])
+                if cat and cat in plan:
+                    item["category"] = cat
+                    item["junction_required"] = (
+                        bool(taxonomy[cat].get("junction_required", False)) and item["is_dir"]
+                    )
+                    item["classified_by"] = "ai"
+                    plan[cat].append(item)
+                    ai_classified_count += 1
+                else:
+                    remaining.append(item)
+            unclassified = remaining
+        except Exception as exc:
+            ai_warning = str(exc)
+
     return {
         "ok": True,
         "drive": root,
@@ -107,6 +140,8 @@ def analyze_drive(
         "unclassified": unclassified,
         "skipped": skipped,
         "planned_count": sum(len(v) for v in plan.values()),
+        "ai_classified_count": ai_classified_count,
+        "ai_warning": ai_warning,
     }
 
 
@@ -115,9 +150,20 @@ def organize_drive(
     category_filter: Optional[str] = None,
     config_path: Optional[str] = None,
     execute: bool = False,
+    use_ai: bool = False,
+    ai_base_url: str = "http://127.0.0.1:11434/v1",
+    ai_model: str = "gemma3:4b",
+    ai_api_key: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Execute (or dry-run) drive organization with Junction preservation and atomic ledger."""
-    analysis = analyze_drive(drive=drive, config_path=config_path)
+    analysis = analyze_drive(
+        drive=drive,
+        config_path=config_path,
+        use_ai=use_ai,
+        ai_base_url=ai_base_url,
+        ai_model=ai_model,
+        ai_api_key=ai_api_key,
+    )
     if not analysis.get("ok"):
         return analysis
 

@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.0
+# Smart Disk Organizer (`sdo`) v2.1
 
 <div align="center">
 
@@ -92,7 +92,14 @@ sdo installers --min-size-mb 10
 sdo radar --drives C,D --min-size-mb 500
 sdo dedupe D:\Downloads --min-size-mb 10
 
-# 9. Protect critical paths & inspect audit history
+# 9. Discover & compact WSL2 / Docker VHDX virtual disks (dry-run by default)
+sdo compact-vhdx
+sdo compact-vhdx "C:\Users\You\AppData\Local\Docker\wsl\disk\docker_data.vhdx" --execute
+
+# 10. Optional local AI fallback (Ollama / OpenAI-compatible, metadata-only)
+sdo analyze D: --ai --ai-model gemma3:4b
+
+# 11. Protect critical paths & inspect audit history
 sdo whitelist add D:\CriticalVault
 sdo history --json
 ```

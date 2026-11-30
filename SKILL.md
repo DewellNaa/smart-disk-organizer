@@ -41,9 +41,10 @@ sdo organize D: --config taxonomy.example.json --execute
 sdo rollback <ledger_path>
 ```
 
-### 4. Lossless NTFS Compression & Duplicate Hunt
+### 4. Lossless NTFS Compression, VHDX Compaction & Duplicate Hunt
 ```bash
 sdo compress D:\Archive --algo lzx --json
+sdo compact-vhdx --json
 sdo installers --min-size-mb 10 --json
 sdo dedupe D:\Downloads --min-size-mb 10 --json
 ```
