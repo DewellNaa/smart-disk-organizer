@@ -1,0 +1,40 @@
+# Smart Disk Organizer (sdo) v2.0
+
+> All-in-one, developer-first Windows disk organizer & architecture optimizer with NTFS Junction preservation, native Recycle Bin safety, dormant build artifact sweeping, NTFS transparent compression, 3-stage duplicate scanning, and atomic JSON rollback ledgers.
+
+## Install
+
+```bash
+pip install git+https://github.com/tugg86722-create/smart-disk-organizer.git
+```
+
+Or run directly from source without external dependencies (Python 3.8+ stdlib only):
+
+```bash
+python disk_organizer.py --help
+```
+
+## Safety Rules for AI Agents
+
+1. ALWAYS run read-only or dry-run preview first (`--json` supported on every command).
+2. NEVER pass `--execute` without showing the user the exact file/folder list and estimated bytes first.
+3. All deletions use Windows native Recycle Bin (`SHFileOperationW`), never permanent `rm -rf`.
+4. All `organize` and `relocate` operations emit a JSON rollback ledger under `~/.smart-disk-organizer/ledgers/`.
+
+## Command Quick Reference
+
+- `sdo diagnose --full --json` — Logical drives, reserved files (hiberfil/pagefile), CompactOS, WinSxS, VHDX, Chrome 4GB AI model.
+- `sdo clean --json` — Dry-run preview of dev/AI caches (`uv`, `pip`, `npm`, `yarn`, `bun`, `*-updater`, `Temp`). Add `--execute` to clean.
+- `sdo clean-dism --dry-run --json` — Check WinSxS size against 12 GB baseline before running DISM ResetBase.
+- `sdo purge <workspace_dir> --days 30 --json` — Find dormant `node_modules`, `.venv`, `target`, `.next`, `dist`, `__pycache__`. Add `--execute` to recycle.
+- `sdo analyze D: --json` — Preview PARA + Johnny.Decimal drive classification.
+- `sdo organize D: --execute --json` — Apply organization with NTFS Junction preservation + atomic ledger.
+- `sdo rollback <ledger.json>` — Atomically revert an organization or relocation session.
+- `sdo relocate --json` — Scan bloated AppData folders (>= 300 MB) and Junction status.
+- `sdo relocate <src_dir> --dst-root <dst> --execute` — Move large AppData folder across drives with NTFS Junction (blocks VHDX & nested `.pnpm`).
+- `sdo compress <dir> --algo lzx --json` — Analyze compressibility or apply Windows WOF transparent compression.
+- `sdo radar --drives C,D --min-size-mb 500 --json` — Find largest files across fixed drives.
+- `sdo installers --json` — Hunt leftover `.exe`/`.msi`/`.iso` installers in Downloads & Desktop.
+- `sdo dedupe <dir> --min-size-mb 10 --json` — 3-stage exact duplicate finder (size -> 4KB head/tail -> full BLAKE2b).
+- `sdo whitelist add|remove|list <path>` — Protect paths from ever being touched.
+- `sdo history --json` — Read structured audit history.

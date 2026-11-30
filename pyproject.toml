@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-disk-organizer"
+version = "2.0.0"
+description = "The all-in-one, developer-first Windows disk organizer & architecture optimizer with NTFS Junction preservation, safe Recycle Bin sweeps, and Agent-Native CLI."
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [
+    {name = "Smart Disk Organizer Contributors"}
+]
+keywords = [
+    "windows",
+    "disk-cleaner",
+    "file-organizer",
+    "ntfs-junction",
+    "para-method",
+    "compactos",
+    "developer-tools",
+    "duplicate-finder",
+    "ai-agent-skill"
+]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Systems Administration",
+    "Topic :: Utilities",
+]
+
+[project.optional-dependencies]
+yaml = ["PyYAML>=6.0"]
+dev = ["pytest>=7.0", "pyinstaller>=6.0"]
+
+[project.urls]
+Homepage = "https://github.com/tugg86722-create/smart-disk-organizer"
+Repository = "https://github.com/tugg86722-create/smart-disk-organizer.git"
+Issues = "https://github.com/tugg86722-create/smart-disk-organizer/issues"
+
+[project.scripts]
+sdo = "sdo.cli:main"
+smart-disk = "sdo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -31,10 +31,13 @@ ENV/
 env.bak/
 venv.bak/
 
-# Local ledgers
+# Local ledgers & personal configs
 .audit_ledgers/
 *.json
 !example_*.json
+!taxonomy.example.json
+taxonomy.yaml
+taxonomy.yml
 
 # OS specific
 Thumbs.db

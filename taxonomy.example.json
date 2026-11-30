@@ -1,0 +1,123 @@
+{
+  "version": "2.0",
+  "description": "Default PARA + Johnny.Decimal taxonomy for Windows drives. Customize keywords to fit your own folders.",
+  "protected_entities": [
+    "$recycle.bin",
+    "system volume information",
+    "recovery",
+    "windowsapps",
+    "wpsystem",
+    "pagefile.sys",
+    "hiberfil.sys",
+    "swapfile.sys",
+    "dumpstack.log",
+    "msocache",
+    "config.msi",
+    "deliveryoptimization",
+    "windows",
+    "program files",
+    "program files (x86)",
+    "programdata",
+    "users"
+  ],
+  "active_download_extensions": [
+    ".crdownload",
+    ".part",
+    ".partial",
+    ".tmp",
+    ".download",
+    ".bc!",
+    ".!ut",
+    ".aria2"
+  ],
+  "taxonomy": {
+    "00_System_Relocated": {
+      "desc": "Relocated system AppData and browser profile storage",
+      "keywords": [
+        "appdata_relocated",
+        "chromeuserdata",
+        "edgedata",
+        "browser_profiles",
+        "wsl_distros"
+      ],
+      "junction_required": true
+    },
+    "01_Workspaces": {
+      "desc": "Code repositories, dev sandboxes, and engineering projects",
+      "keywords": [
+        "workspace",
+        "workspaces",
+        "projects",
+        "repos",
+        "github",
+        "gitlab",
+        "dev",
+        "src",
+        "sandbox",
+        "scratch"
+      ],
+      "junction_required": true
+    },
+    "02_Documents_Vault": {
+      "desc": "Business assets, notes, knowledge vaults, and personal archives",
+      "keywords": [
+        "documents",
+        "notes",
+        "obsidian",
+        "vault",
+        "archive",
+        "finance",
+        "work_docs",
+        "books"
+      ],
+      "junction_required": false
+    },
+    "03_Apps_Runtime": {
+      "desc": "Portable apps, Python/Node/Rust runtimes, and CLI toolchains",
+      "keywords": [
+        "apps",
+        "portable",
+        "tools",
+        "runtime",
+        "venv",
+        "conda",
+        "miniconda",
+        "anaconda",
+        "nodejs",
+        "node.js",
+        "python",
+        "sdk",
+        "ide",
+        "vscode"
+      ],
+      "junction_required": true
+    },
+    "04_Media_Entertainment": {
+      "desc": "Games, movies, music, recordings, and creative media",
+      "keywords": [
+        "games",
+        "steamlibrary",
+        "epicgames",
+        "movies",
+        "videos",
+        "music",
+        "photos",
+        "recordings"
+      ],
+      "junction_required": false
+    },
+    "05_Downloads_Inbox": {
+      "desc": "Cross-app download staging areas and temporary dropboxes",
+      "keywords": [
+        "downloads",
+        "download",
+        "inbox",
+        "baidunetdiskdownload",
+        "quarkdownload",
+        "temp",
+        "tmp"
+      ],
+      "junction_required": false
+    }
+  }
+}
