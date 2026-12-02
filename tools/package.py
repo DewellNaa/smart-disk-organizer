@@ -31,7 +31,7 @@ def main() -> int:
     ap.add_argument("bundle")
     ap.add_argument("output")
     ap.add_argument("--turbo-engines", help="directory with czkawka_cli.exe to bundle")
-    ap.add_argument("--tag", default="v2.3.0")
+    ap.add_argument("--tag", default="v2.3.1")
     args = ap.parse_args()
 
     bundle = Path(args.bundle).resolve()

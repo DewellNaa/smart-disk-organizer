@@ -9,6 +9,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 
+from sdo import __version__
 from sdo.core.fast_scan import scan_large_files_parallel
 from sdo.core.updater import check_latest_release, parse_version
 from sdo.gui import _AppState, _make_handler
@@ -70,7 +71,7 @@ def test_gui_check_update_and_info_endpoints():
     try:
         base = f"http://127.0.0.1:{port}"
         info = json.loads(urllib.request.urlopen(base + "/api/info").read().decode("utf-8"))
-        assert info["version"] == "2.3.0"
+        assert info["version"] == __version__
 
         with patch(
             "sdo.gui.check_latest_release",

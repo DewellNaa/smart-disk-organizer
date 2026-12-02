@@ -36,7 +36,7 @@ jobs:
       - name: Resolve release tag
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_NAME -like "v*") { $env:GITHUB_REF_NAME } else { "v2.3.0" }
+          $tag = if ($env:GITHUB_REF_NAME -like "v*") { $env:GITHUB_REF_NAME } else { "v2.3.1" }
           echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
           echo "ZIP_NAME=SmartDiskOrganizer-$tag-win64.zip" >> $env:GITHUB_ENV
           echo "TURBO_ZIP_NAME=SmartDiskOrganizer-$tag-turbo-win64.zip" >> $env:GITHUB_ENV
