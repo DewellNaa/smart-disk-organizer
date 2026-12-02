@@ -128,6 +128,9 @@ def render_bar(ratio: float, width: int = 20) -> str:
 
 def run_cmd(cmd_list: List[str], timeout: Optional[int] = None) -> Tuple[str, str, int]:
     try:
+        kwargs: Dict[str, Any] = {}
+        if sys.platform == "win32":
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         proc = subprocess.run(
             cmd_list,
             stdout=subprocess.PIPE,
@@ -135,6 +138,7 @@ def run_cmd(cmd_list: List[str], timeout: Optional[int] = None) -> Tuple[str, st
             text=True,
             errors="replace",
             timeout=timeout,
+            **kwargs,
         )
         return proc.stdout.strip(), proc.stderr.strip(), proc.returncode
     except subprocess.TimeoutExpired:

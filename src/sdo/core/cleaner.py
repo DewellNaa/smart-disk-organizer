@@ -280,7 +280,13 @@ def clean_dism(reset_base: bool = True, force: bool = False, dry_run: bool = Fal
     lines: List[str] = []
     with DiskReconciliation("DISM WinSxS Component Cleanup", "C"):
         proc = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
         )
         assert proc.stdout is not None
         for line in proc.stdout:

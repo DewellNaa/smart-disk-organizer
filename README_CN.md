@@ -97,6 +97,17 @@ sdo history
 - **强制原生回收站**：删除动作一律调用 Win32 `SHFileOperationW` 送入系统回收站，绝不使用不可逆硬删除。
 - **物理空间对账 + 事务账本**：每次执行自动对比清理前后物理空闲空间并写入 `~/.smart-disk-organizer/history.jsonl`。
 
+## 桌面可视化版（`v2.3.0`）
+
+支持零依赖深空暗黑交互式旭日星图桌面界面（命令 `sdo gui`，或直接从 [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases) 下载免安装绿色版 `SmartDiskOrganizer-v2.3.0-win64.zip` 双击即用）：
+
+![Smart Disk Organizer 桌面星图界面](assets/preview-sunburst.png)
+
+## 代码签名与隐私声明
+
+开源免费代码签名由 [SignPath.io](https://signpath.io/) 提供，证书由 [SignPath Foundation](https://signpath.org/) 签发。  
+完整构建溯源、签名范围与零遥测隐私承诺详见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) 与 [PRIVACY.md](PRIVACY.md)。
+
 ## 开源协议
 
 MIT License，详见 [LICENSE](LICENSE)。

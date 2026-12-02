@@ -133,6 +133,17 @@ Or drop `SKILL.md` into your agent's skills directory. All commands expose clean
 2. **Native Recycle Bin Only**: Deletions route through Win32 `SHFileOperationW` (`FOF_ALLOWUNDO`), never permanent `rm -rf`.
 3. **Atomic Reconciliation & Audit History**: Every execution logs before/after free space and rollback ledgers in `~/.smart-disk-organizer/`.
 
+## Desktop GUI (`v2.3.0`)
+
+Launch the standalone dark-first interactive Sunburst desktop GUI (`sdo gui`) or download the portable `SmartDiskOrganizer-v2.3.0-win64.zip` from [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases):
+
+![Smart Disk Organizer Sunburst GUI](assets/preview-sunburst.png)
+
+## Code Signing Policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).  
+See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) and [PRIVACY.md](PRIVACY.md) for build provenance, signing scope, and zero-telemetry guarantees.
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).

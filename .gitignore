@@ -8,6 +8,10 @@ __pycache__/
 build/
 develop-eggs/
 dist/
+dist_onedir/
+dist_signed_*/
+SmartDiskOrganizer.spec
+uv.lock
 downloads/
 eggs/
 .eggs/
@@ -15,6 +19,10 @@ lib/
 lib64/
 parts/
 sdist/
+dist_onedir/
+dist_signed_*/
+SmartDiskOrganizer.spec
+uv.lock
 var/
 wheels/
 share/python-wheels/

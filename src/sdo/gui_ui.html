@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Disk Organizer · 智能磁盘星图</title>
+<style>
+  :root {
+    --bg: #080a0f;
+    --bg-2: #0d1018;
+    --sidebar: rgba(13, 16, 24, 0.92);
+    --surface: rgba(19, 23, 34, 0.82);
+    --surface-solid: #131722;
+    --surface-hover: rgba(255, 255, 255, 0.05);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --text: #f3f5f9;
+    --text-2: #b4bcd0;
+    --muted: #6e778c;
+    --cyan: #22d3ee;
+    --blue: #3b82f6;
+    --indigo: #6366f1;
+    --violet: #a855f7;
+    --rose: #f43f5e;
+    --amber: #f59e0b;
+    --emerald: #10b981;
+    --topbar-bg: rgba(8, 10, 15, 0.72);
+    --modal-bg: rgba(18, 22, 33, 0.96);
+    --shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.65);
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --radius: 16px;
+  }
+  html.light {
+    --bg: #f4f6fa;
+    --bg-2: #eceff5;
+    --sidebar: rgba(240, 242, 247, 0.92);
+    --surface: rgba(255, 255, 255, 0.92);
+    --surface-solid: #ffffff;
+    --surface-hover: rgba(15, 23, 42, 0.04);
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.15);
+    --text: #0f172a;
+    --text-2: #475569;
+    --muted: #828ea3;
+    --topbar-bg: rgba(244, 246, 250, 0.8);
+    --modal-bg: rgba(255, 255, 255, 0.96);
+    --shadow: 0 18px 42px -15px rgba(15, 23, 42, 0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    position: relative;
+  }
+  .mono, td, input, select { user-select: text; }
+
+  /* Subtle Cinematic Aurora Glow */
+  body::before {
+    content: "";
+    position: fixed;
+    left: 220px; top: -180px;
+    width: 680px; height: 680px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(99, 102, 241, 0.08) 42%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    right: -120px; bottom: -180px;
+    width: 580px; height: 580px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.1) 0%, rgba(244, 63, 94, 0.05) 45%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  html.light body::before, html.light body::after { opacity: 0.45; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 228px;
+    background: var(--sidebar);
+    backdrop-filter: blur(24px);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 14px;
+    flex-shrink: 0;
+    z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 52%, #a855f7 100%);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.42);
+    flex-shrink: 0;
+  }
+  .brand-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; overflow-y: auto; position: relative; }
+  .nav-indicator {
+    position: absolute; left: 0; right: 0; height: 38px; border-radius: 10px;
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.22) 0%, rgba(168, 85, 247, 0.14) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    box-shadow: 0 0 18px rgba(59, 130, 246, 0.18);
+    transition: transform 0.28s var(--spring), height 0.2s;
+    pointer-events: none; z-index: 0;
+  }
+  html.light .nav-indicator {
+    background: #ffffff; border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+  .nav-label { font-size: 10.5px; font-weight: 600; color: var(--muted); padding: 12px 11px 5px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 0 11px; height: 38px;
+    border-radius: 10px; color: var(--text-2); cursor: pointer; border: none; background: transparent;
+    text-align: left; font-size: 13px; font-weight: 500; position: relative; z-index: 1;
+    transition: color 0.16s ease;
+  }
+  .nav-item svg { width: 16px; height: 16px; stroke-width: 1.85; color: var(--muted); flex-shrink: 0; transition: color 0.16s; }
+  .nav-item:not(.active):hover { color: var(--text); }
+  .nav-item:not(.active):hover svg { color: var(--text-2); }
+  .nav-item.active { color: var(--text); font-weight: 600; }
+  .nav-item.active svg { color: var(--cyan); }
+  html.light .nav-item.active svg { color: var(--blue); }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border); padding: 12px 10px 2px; margin-top: 8px;
+    display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--muted);
+  }
+  .status-line { display: flex; align-items: center; gap: 7px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green { background: var(--emerald); box-shadow: 0 0 8px rgba(16, 185, 129, 0.65); }
+  .dot-blue { background: var(--cyan); box-shadow: 0 0 8px rgba(34, 211, 238, 0.65); }
+  .dot-amber { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.55); }
+
+  /* Main Area */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; position: relative; z-index: 1; }
+  .topbar {
+    height: 54px; background: var(--topbar-bg); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border); padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 10;
+  }
+  .topbar h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+  .top-controls {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 3px; border-radius: 10px;
+  }
+  .top-btn {
+    border: none; background: transparent; color: var(--text-2); height: 28px; padding: 0 10px;
+    border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: all 0.14s;
+  }
+  .top-btn svg { width: 14px; height: 14px; }
+  .top-btn:hover { background: var(--surface-hover); color: var(--text); }
+
+  .content { flex: 1; overflow-y: auto; padding: 20px 28px 64px; }
+  .page { display: none; max-width: 1480px; margin: 0 auto; }
+  .page.active { display: block; animation: fadeSlide 0.28s var(--spring); }
+  @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* DAISYDISK x CLEANMYMAC 5 WIDESCREEN SPLIT STAGE */
+  .split-stage {
+    display: grid;
+    grid-template-columns: 1.18fr 0.88fr;
+    gap: 20px;
+    min-height: calc(100vh - 102px);
+    align-items: stretch;
+  }
+  @media (max-width: 960px) { .split-stage { grid-template-columns: 1fr; } }
+
+  .glass-panel {
+    background: var(--surface);
+    backdrop-filter: blur(22px) saturate(140%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Left Sunburst Visualizer Stage */
+  .viz-header {
+    padding: 16px 22px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .crumb-bar { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+  .crumb {
+    padding: 3px 9px; border-radius: 7px; background: var(--surface-hover);
+    color: var(--text-2); cursor: pointer; transition: all 0.14s; font-weight: 500;
+  }
+  .crumb:hover, .crumb.cur { background: rgba(56, 189, 248, 0.15); color: var(--cyan); }
+  html.light .crumb:hover, html.light .crumb.cur { background: rgba(59, 130, 246, 0.12); color: var(--blue); }
+
+  .drive-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dpill {
+    padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: transparent; color: var(--text-2);
+    cursor: pointer; transition: all 0.16s;
+  }
+  .dpill:hover { border-color: var(--border-strong); color: var(--text); }
+  .dpill.active { background: rgba(34, 211, 238, 0.16); border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+  html.light .dpill.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  .sunburst-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 8px 16px;
+    min-height: 390px;
+  }
+  .sunburst-svg {
+    width: min(420px, 92%);
+    height: min(420px, 92%);
+    overflow: visible;
+    filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.35));
+  }
+  html.light .sunburst-svg { filter: drop-shadow(0 12px 26px rgba(15, 23, 42, 0.12)); }
+  .sb-arc {
+    cursor: pointer;
+    transition: transform 0.24s var(--spring), opacity 0.2s ease, filter 0.2s ease;
+    transform-origin: 210px 210px;
+    stroke: var(--bg);
+    stroke-width: 1.8px;
+  }
+  .sb-arc:hover, .sb-arc.hl {
+    transform: scale(1.038);
+    filter: brightness(1.16) drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
+  }
+  .sunburst-svg.dimming .sb-arc:not(.hl):not(:hover) { opacity: 0.42; }
+
+  .sb-center {
+    position: absolute;
+    width: 150px; height: 150px;
+    border-radius: 50%;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-strong);
+    box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.08), 0 0 32px rgba(0, 0, 0, 0.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 14px; cursor: pointer;
+    transition: transform 0.25s var(--spring), border-color 0.2s;
+  }
+  .sb-center:hover { transform: scale(1.04); border-color: rgba(34, 211, 238, 0.5); }
+  .sb-c-title { font-size: 12px; color: var(--muted); font-weight: 600; max-width: 122px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-c-size { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin: 2px 0; font-variant-numeric: tabular-nums; background: linear-gradient(135deg, #fff 0%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  html.light .sb-c-size { background: linear-gradient(135deg, #0f172a 0%, #3b82f6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .sb-c-sub { font-size: 11px; color: var(--cyan); font-weight: 600; }
+  html.light .sb-c-sub { color: var(--blue); }
+
+  /* Scanning pulse on sunburst center */
+  .sunburst-wrap.scanning .sb-center { animation: pulseGlow 1.4s ease-in-out infinite; border-color: var(--cyan); }
+  @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45); } 50% { box-shadow: 0 0 0 20px rgba(34, 211, 238, 0); } }
+
+  /* Bottom Action Bar inside Left Stage */
+  .viz-footer {
+    padding: 16px 22px 20px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    background: rgba(0, 0, 0, 0.14);
+  }
+  html.light .viz-footer { background: rgba(15, 23, 42, 0.02); }
+  .kpi-strip { display: flex; gap: 18px; flex-wrap: wrap; }
+  .kpi-mini-lbl { font-size: 11px; color: var(--muted); }
+  .kpi-mini-val { font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+  .btn-glow {
+    background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 52%, #6366f1 100%);
+    color: #fff; border: none; padding: 10px 22px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 8px 24px -4px rgba(59, 130, 246, 0.55);
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: transform 0.2s var(--spring), box-shadow 0.2s, filter 0.2s;
+  }
+  .btn-glow:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.08); box-shadow: 0 12px 30px -4px rgba(34, 211, 238, 0.55); }
+  .btn-glow:active:not(:disabled) { transform: scale(0.97); }
+  .btn-glow:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-emerald {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #fff; border: none; padding: 10px 20px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 8px 22px -4px rgba(16, 185, 129, 0.5);
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.2s var(--spring), filter 0.2s;
+  }
+  .btn-emerald:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.08); }
+
+  /* Right Inspector Panel: Space Hogs + Collector */
+  .insp-head {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .insp-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .insp-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .hog-list { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .hog-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 11px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.15s ease;
+  }
+  .hog-row:hover, .hog-row.hl { background: var(--surface-hover); border-color: var(--border); }
+  .hog-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .hog-dot { width: 10px; height: 10px; border-radius: 3.5px; flex-shrink: 0; }
+  .hog-info { min-width: 0; flex: 1; }
+  .hog-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hog-bar-track { height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .hog-bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s var(--spring); }
+  .hog-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .hog-sz { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+  .hog-btn {
+    border: 1px solid var(--border); background: transparent; color: var(--text-2);
+    padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+    transition: all 0.14s;
+  }
+  .hog-btn:hover { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: var(--rose); }
+
+  /* DaisyDisk Collector Drawer */
+  .collector {
+    border-top: 1px solid var(--border);
+    padding: 14px 18px;
+    background: rgba(0, 0, 0, 0.22);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  html.light .collector { background: rgba(15, 23, 42, 0.03); }
+  .col-meta { font-size: 12px; color: var(--muted); }
+  .col-val { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .col-val span { color: var(--rose); }
+
+  /* Secondary Pages Styling (Cohesive Dark Glass) */
+  .sec-head { font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 4px 8px; }
+  .group {
+    background: var(--surface); backdrop-filter: blur(18px); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 18px; overflow: hidden;
+  }
+  .group-pad { padding: 18px 20px; }
+  .group-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .group-title { font-size: 14.5px; font-weight: 600; }
+  .group-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 6.5px 13px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--surface-solid); color: var(--text);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.14s; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-hover); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; border-color: transparent; font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); color: #fff; }
+  .btn-danger { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; border-color: transparent; font-weight: 600; }
+  .btn-soft-danger { background: rgba(244, 63, 94, 0.14); color: var(--rose); border-color: transparent; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+
+  .input, select {
+    padding: 6.5px 11px; border: 1px solid var(--border-strong); border-radius: 8px;
+    font-size: 13px; background: var(--bg-2); color: var(--text); outline: none;
+  }
+  .input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16); }
+
+  .switch-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+  .switch-row:last-child { border-bottom: none; }
+  .row-title { font-size: 13.5px; font-weight: 600; }
+  .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .mac-switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
+  .mac-switch input { opacity: 0; width: 0; height: 0; }
+  .mac-slider { position: absolute; cursor: pointer; inset: 0; background: var(--border-strong); border-radius: 999px; transition: background 0.2s; }
+  .mac-slider::before { content: ""; position: absolute; height: 18px; width: 18px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: transform 0.22s var(--spring); }
+  .mac-switch input:checked + .mac-slider { background: var(--cyan); }
+  .mac-switch input:checked + .mac-slider::before { transform: translateX(16px); }
+
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+  .pill-cyan { background: rgba(34, 211, 238, 0.14); color: var(--cyan); }
+  .pill-green { background: rgba(16, 185, 129, 0.15); color: var(--emerald); }
+  .pill-amber { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; color: var(--muted); font-size: 11.5px; background: rgba(255, 255, 255, 0.02); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-hover); }
+  .mono { font-family: "SF Mono", "Cascadia Mono", Consolas, monospace; font-size: 12px; word-break: break-all; color: var(--text-2); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  .empty { text-align: center; padding: 34px 16px; color: var(--muted); font-size: 13px; }
+  .chk-box { width: 15px; height: 15px; accent-color: var(--cyan); cursor: pointer; vertical-align: middle; }
+
+  .chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { padding: 5px 12px; border-radius: 999px; background: var(--surface-hover); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.14s; }
+  .chip:hover { border-color: var(--cyan); color: var(--cyan); }
+  .note-bar { padding: 11px 15px; border-radius: 11px; background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.22); color: var(--text-2); font-size: 12.5px; margin-bottom: 16px; display: flex; align-items: center; gap: 9px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; padding: 16px 20px; }
+  .kpi-box { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .kpi-label { font-size: 11.5px; color: var(--muted); }
+  .kpi-val { font-size: 20px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); }
+
+  .toast-box { position: fixed; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 8px; z-index: 9999; }
+  .toast { background: #161b28; color: #f3f5f9; padding: 10px 16px; border-radius: 11px; font-size: 12.5px; font-weight: 500; box-shadow: var(--shadow); border: 1px solid var(--border-strong); max-width: 380px; animation: fadeSlide 0.22s var(--spring); }
+  .toast.ok { border-left: 3px solid var(--emerald); }
+  .toast.err { border-left: 3px solid var(--rose); }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.65s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .modal-mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.56); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 9000; }
+  .modal-mask.show { display: flex; }
+  .modal { background: var(--modal-bg); border: 1px solid var(--border-strong); border-radius: 18px; width: 410px; max-width: 90vw; padding: 24px 24px 20px; box-shadow: var(--shadow); text-align: center; animation: fadeSlide 0.2s var(--spring); }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .modal p { font-size: 13px; color: var(--text-2); margin-bottom: 20px; white-space: pre-line; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions .btn { flex: 1; padding: 9px 12px; }
+
+  #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 9500; }
+</style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 3v6"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">智能磁盘星图</div>
+        <div class="brand-sub" id="versionTag">v2.3.0</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="sidebarNav">
+      <div class="nav-indicator" id="navIndicator"></div>
+      <div class="nav-label">核心视图</div>
+      <button class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6"/><path d="M21 12h-6"/></svg>
+        空间星图体检
+      </button>
+      <button class="nav-item" data-page="clean">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+        一键缓存清理
+      </button>
+      <button class="nav-item" data-page="radar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        大文件与安装包
+      </button>
+      <button class="nav-item" data-page="treemap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><path d="M12 3v18"/></svg>
+        离线矩形树图
+      </button>
+
+      <div class="nav-label">深度治理</div>
+      <button class="nav-item" data-page="dev">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+        项目瘦身与查重
+      </button>
+      <button class="nav-item" data-page="system">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        AppData 搬家与压缩
+      </button>
+      <button class="nav-item" data-page="safety">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        白名单与回滚
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-line"><span class="dot dot-green"></span><span>回收站守护 · 可还原</span></div>
+      <div class="status-line"><span class="dot dot-amber" id="adminDot"></span><span id="adminBadge">权限检测中...</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">空间星图体检</h1>
+      <div class="top-controls">
+        <button class="top-btn" id="btnCheckUpdate" onclick="checkUpdates()">检查更新</button>
+        <button class="top-btn" id="btnLang" onclick="toggleLang()">EN</button>
+        <button class="top-btn" onclick="loadSunburst(currentSunburstPath); refreshDashboard(false);" title="刷新星图与磁盘">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
+        <button class="top-btn" id="btnTheme" onclick="toggleTheme()" title="切换深空暗黑 / 浅色外观">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- 1. DaisyDisk x CleanMyMac 5 Widescreen Interactive Sunburst Stage -->
+      <section class="page active" id="page-dashboard">
+        <div class="split-stage">
+          <!-- Left: Glowing Multi-Ring Sunburst Visualizer -->
+          <div class="glass-panel">
+            <div class="viz-header">
+              <div class="crumb-bar" id="crumbBar"><span class="crumb cur">本地计算机</span></div>
+              <div class="drive-pills" id="drivePills"></div>
+            </div>
+
+            <div class="sunburst-wrap" id="sunburstWrap">
+              <svg class="sunburst-svg" id="sunburstSvg" viewBox="0 0 420 420"></svg>
+              <div class="sb-center" id="sbCenter" onclick="zoomOutSunburst()" title="点击返回上一级">
+                <div class="sb-c-title" id="sbCenterTitle">正在绘制星图</div>
+                <div class="sb-c-size" id="sbCenterSize">--</div>
+                <div class="sb-c-sub" id="sbCenterSub">点击扇区下钻</div>
+              </div>
+            </div>
+
+            <div class="viz-footer">
+              <div class="kpi-strip">
+                <div><div class="kpi-mini-lbl">全盘可用</div><div class="kpi-mini-val" id="kpiFree">--</div></div>
+                <div><div class="kpi-mini-lbl">可清理缓存</div><div class="kpi-mini-val" id="pilCache" style="color:var(--cyan);">待扫描</div></div>
+                <div><div class="kpi-mini-lbl">遗留安装包</div><div class="kpi-mini-val" id="pilInst" style="color:var(--violet);">待扫描</div></div>
+                <div style="cursor:pointer;" onclick="toggleCompactOSFromCard()"><div class="kpi-mini-lbl">CompactOS</div><div class="kpi-mini-val" id="pilCompact" style="color:var(--emerald);">检测中</div></div>
+              </div>
+              <div class="toolbar">
+                <button class="btn-glow" id="btnSmartScan" onclick="runSmartScan()">智能一键体检</button>
+                <button class="btn-emerald" id="btnSmartClean" onclick="confirmSmartClean()" style="display:none;">一键安全释放</button>
+                <button class="btn" id="btnDeepScan" onclick="refreshDashboard(true)">深度诊断</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Space Hogs Inspector & DaisyDisk Collector -->
+          <div class="glass-panel">
+            <div class="insp-head">
+              <div>
+                <div class="insp-title" id="inspTitle">空间黑洞 Top 榜</div>
+                <div class="insp-sub" id="inspSub">悬停联动星图 · 点击目录深入 · 加入收集箱批量移入回收站</div>
+              </div>
+            </div>
+
+            <div class="hog-list" id="hogList">
+              <div class="empty">正在扫描本地目录星图...</div>
+            </div>
+
+            <div class="collector">
+              <div>
+                <div class="col-meta">清理收集箱（Collector · 安全移入回收站）</div>
+                <div class="col-val">已收集 <span id="colCount">0</span> 项 · 共 <span id="colSize">0 B</span></div>
+              </div>
+              <div class="toolbar">
+                <button class="btn btn-sm" id="btnColClear" onclick="clearCollector()" disabled>清空</button>
+                <button class="btn btn-danger btn-sm" id="btnColExec" onclick="confirmCollectorClean()" disabled>移入回收站</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deep Diagnostics (Only shown on demand to keep first screen pure!) -->
+        <div id="deepScanCard" style="display:none;margin-top:20px;">
+          <div class="sec-head">深度系统诊断与保留文件</div>
+          <div class="group" id="deepScanBody"></div>
+          <div class="group">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>系统保留文件（C:\）</th><th>占用大小</th><th>状态</th></tr></thead>
+                <tbody id="reservedBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 一键缓存清理 -->
+      <section class="page" id="page-clean">
+        <div class="note-bar"><span>先扫描预览明细，再一键清理。所有目录类缓存均移入 Windows 原生回收站，被占用文件自动静默跳过。</span></div>
+        <div class="sec-head">清理开关</div>
+        <div class="group">
+          <div class="switch-row"><div><div class="row-title">旧版 Playwright 浏览器内核</div><div class="row-sub">保留最新活跃版本，淘汰历史旧版</div></div><label class="mac-switch"><input type="checkbox" id="chkPlaywright" checked /><span class="mac-slider"></span></label></div>
+          <div class="switch-row"><div><div class="row-title">旧版 EdgeCore 浏览器内核</div><div class="row-sub">清理升级后残留的历史版本目录</div></div><label class="mac-switch"><input type="checkbox" id="chkEdge" checked /><span class="mac-slider"></span></label></div>
+          <div class="switch-row"><div><div class="row-title">AI 模型缓存（HuggingFace / PyTorch）</div><div class="row-sub">体积较大，仅在不需要离线模型时开启</div></div><label class="mac-switch"><input type="checkbox" id="chkAiModels" /><span class="mac-slider"></span></label></div>
+        </div>
+        <div class="group">
+          <div class="group-header">
+            <div><div class="group-title">缓存扫描明细</div><div class="group-desc" id="cleanSummary">涵盖 Windows Temp、Electron 更新残留、pip / uv / npm / yarn / bun 等</div></div>
+            <div class="toolbar"><button class="btn btn-primary btn-sm" id="btnScanClean" onclick="runClean(false)">扫描可清理缓存</button><button class="btn btn-danger btn-sm" id="btnExecClean" onclick="confirmClean()" disabled>一键安全清理</button></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>类别</th><th>清理项</th><th>预计释放</th><th>路径</th><th>操作</th></tr></thead><tbody id="cleanBody"><tr><td colspan="5" class="empty">点击「扫描可清理缓存」开始检测</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 3. 大文件与安装包 -->
+      <section class="page" id="page-radar">
+        <div class="group">
+          <div class="group-header">
+            <div><div class="group-title">遗留安装包猎手</div><div class="group-desc" id="instSummary">查找下载/桌面忘删的 .exe / .msi / .iso 安装包</div></div>
+            <div class="toolbar"><input class="input" id="instMinMb" type="number" value="5" style="width:70px;" /><span style="font-size:12px;color:var(--muted);">MB+</span><button class="btn btn-primary btn-sm" id="btnScanInst" onclick="scanInstallers(false)">扫描安装包</button><button class="btn btn-danger btn-sm" id="btnExecInst" onclick="confirmCleanInstallers()" disabled>全部移入回收站</button></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>大小</th><th>存放天数</th><th>文件路径</th><th>操作</th></tr></thead><tbody id="instBody"><tr><td colspan="4" class="empty">点击「扫描安装包」开始查找</td></tr></tbody></table></div>
+        </div>
+        <div class="group">
+          <div class="group-header">
+            <div><div class="group-title">全盘大文件雷达</div><div class="group-desc" id="radarSummary">支持 Everything MFT 毫秒级引擎与多线程扫描</div></div>
+            <div class="toolbar"><input class="input" id="radarDrives" placeholder="盘符如 C,D (留空全盘)" style="width:162px;" /><input class="input" id="radarMinMb" type="number" value="300" style="width:70px;" /><span style="font-size:12px;color:var(--muted);">MB+</span><button class="btn btn-primary btn-sm" id="btnScanRadar" onclick="scanRadar()">扫描大文件</button></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>大小</th><th>类型</th><th>文件路径</th><th>操作</th></tr></thead><tbody id="radarBody"><tr><td colspan="4" class="empty">点击「扫描大文件」开始扫描</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 4. 离线矩形树图 -->
+      <section class="page" id="page-treemap">
+        <div class="group group-pad">
+          <div class="group-title" style="margin-bottom:4px;">生成离线 WizTree 风格矩形树图</div>
+          <div class="group-desc" style="margin-bottom:14px;">多线程极速扫描指定目录，生成独立离线 HTML5 彩色树图</div>
+          <div class="chips" id="treemapChips"></div>
+          <div class="toolbar"><input class="input" id="treemapPath" placeholder="例如 C:\Users 或 D:\" style="flex:1;min-width:240px;" /><button class="btn btn-primary" id="btnTreemap" onclick="runTreemap()">生成并打开树图</button></div>
+          <div id="treemapResult" style="margin-top:14px;"></div>
+        </div>
+      </section>
+
+      <!-- 5. 项目瘦身与查重 -->
+      <section class="page" id="page-dev">
+        <div class="group">
+          <div class="group-header"><div><div class="group-title">沉睡项目构建产物清剿</div><div class="group-desc" id="purgeSummary">清理 node_modules / .venv / target / .next / dist</div></div></div>
+          <div class="group-pad" style="border-bottom:1px solid var(--border);"><div class="toolbar"><input class="input" id="purgePath" placeholder="工作区目录，例如 D:\Workspaces" style="flex:1;min-width:210px;" /><input class="input" id="purgeDays" type="number" value="30" style="width:66px;" /><span style="font-size:12px;color:var(--muted);">天未动</span><input class="input" id="purgeMinMb" type="number" value="20" style="width:66px;" /><span style="font-size:12px;color:var(--muted);">MB+</span><button class="btn btn-primary btn-sm" id="btnScanPurge" onclick="runPurge(false)">预览扫描</button><button class="btn btn-danger btn-sm" id="btnExecPurge" onclick="confirmPurge()" disabled>移入回收站</button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>大小</th><th>沉睡天数</th><th>目录路径</th><th>操作</th></tr></thead><tbody id="purgeBody"><tr><td colspan="4" class="empty">输入工作区路径后点击「预览扫描」</td></tr></tbody></table></div>
+        </div>
+        <div class="group">
+          <div class="group-header"><div><div class="group-title">零误杀重复文件查重（BLAKE2b）</div><div class="group-desc" id="dedupeSummary">三段式全量哈希校验，100% 确认内容一致</div></div></div>
+          <div class="group-pad" style="border-bottom:1px solid var(--border);"><div class="toolbar"><input class="input" id="dedupePath" placeholder="要查重的目录，例如 D:\Downloads" style="flex:1;min-width:210px;" /><input class="input" id="dedupeMinMb" type="number" value="10" style="width:66px;" /><span style="font-size:12px;color:var(--muted);">MB+</span><button class="btn btn-primary btn-sm" id="btnScanDedupe" onclick="runDedupe()">开始查重</button></div></div>
+          <div id="dedupeGroups" class="group-pad"><div class="empty" style="padding:18px;">输入目录后点击「开始查重」</div></div>
+        </div>
+      </section>
+
+      <!-- 6. AppData 搬家与压缩 -->
+      <section class="page" id="page-system">
+        <div class="group">
+          <div class="group-header">
+            <div><div class="group-title">AppData 大目录无感搬家</div><div class="group-desc">迁至非系统盘并在原位建 NTFS Junction 软链接</div></div>
+            <div class="toolbar"><input class="input" id="appdataMinMb" type="number" value="300" style="width:72px;" /><span style="font-size:12px;color:var(--muted);">MB+</span><button class="btn btn-primary btn-sm" id="btnScanAppdata" onclick="scanAppdata()">扫描 AppData</button></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>位置</th><th>大小</th><th>目录路径</th><th>操作</th></tr></thead><tbody id="appdataBody"><tr><td colspan="4" class="empty">点击「扫描 AppData」查找膨胀目录</td></tr></tbody></table></div>
+        </div>
+        <div class="group group-pad">
+          <div class="group-title" style="margin-bottom:3px;">目录级 NTFS 无损压缩</div>
+          <div class="group-desc" style="margin-bottom:14px;">不影响读写，自动跳过视频/压缩包</div>
+          <div class="toolbar"><input class="input" id="compPath" placeholder="目标目录，例如 D:\Archive" style="flex:1;min-width:220px;" /><select id="compAlgo"><option value="lzx">LZX（最高压缩率）</option><option value="xpress16k">XPRESS16K（均衡）</option><option value="xpress8k">XPRESS8K（高速）</option></select><button class="btn btn-primary btn-sm" id="btnCompPreview" onclick="runCompress(false)">评估收益</button><button class="btn btn-danger btn-sm" id="btnCompExec" onclick="confirmCompress()" disabled>执行压缩</button></div>
+          <div id="compResult" style="margin-top:14px;"></div>
+        </div>
+      </section>
+
+      <!-- 7. 白名单与回滚 -->
+      <section class="page" id="page-safety">
+        <div class="group">
+          <div class="group-header"><div><div class="group-title">路径白名单</div><div class="group-desc">加入白名单的路径在任何清理中均自动跳过</div></div></div>
+          <div class="group-pad" style="border-bottom:1px solid var(--border);"><div class="toolbar"><input class="input" id="wlInput" placeholder="输入受保护路径，例如 D:\重要资料" style="flex:1;min-width:240px;" /><button class="btn btn-primary btn-sm" onclick="addWhitelist()">添加保护</button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>受保护路径</th><th style="width:88px;">操作</th></tr></thead><tbody id="wlBody"><tr><td colspan="2" class="empty">加载中...</td></tr></tbody></table></div>
+        </div>
+        <div class="group">
+          <div class="group-header"><div><div class="group-title">搬家 / 整理事务账本（一键回滚）</div></div><button class="btn btn-sm" onclick="loadSafetyData()">刷新</button></div>
+          <div class="table-wrap"><table><thead><tr><th>账本文件</th><th>时间</th><th style="width:105px;">操作</th></tr></thead><tbody id="ledgerBody"><tr><td colspan="3" class="empty">暂无可回滚账本</td></tr></tbody></table></div>
+        </div>
+        <div class="group">
+          <div class="table-wrap"><table><thead><tr><th style="width:170px;">时间</th><th style="width:125px;">事件</th><th>详情摘要</th></tr></thead><tbody id="histBody"><tr><td colspan="3" class="empty">暂无记录</td></tr></tbody></table></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-mask" id="modalMask"><div class="modal"><h3 id="modalTitle">确认操作</h3><p id="modalMsg"></p><div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-danger" id="modalConfirmBtn">确认执行</button></div></div></div>
+  <div class="toast-box" id="toastBox"></div>
+
+<script>
+const PALETTE = ['#22d3ee','#3b82f6','#6366f1','#a855f7','#ec4899','#f43f5e','#f59e0b','#10b981','#14b8a6','#0ea5e9','#8b5cf6','#fb7185'];
+const I18N = {
+  zh: { brand: '智能磁盘星图', titles: { dashboard:'空间星图体检', clean:'一键缓存清理', radar:'大文件与安装包', treemap:'离线矩形树图', dev:'项目瘦身与查重', system:'AppData 搬家与压缩', safety:'白名单与回滚' }, smart:'智能一键体检', deep:'深度诊断', upd:'检查更新', lang:'EN' },
+  en: { brand: 'Smart Disk Map', titles: { dashboard:'Storage Sunburst', clean:'Cache Cleaner', radar:'Large Files & Installers', treemap:'Space Treemap', dev:'Dev Purge & Dedupe', system:'AppData & Compress', safety:'Whitelist & Rollback' }, smart:'Smart Scan', deep:'Deep Scan', upd:'Updates', lang:'中文' }
+};
+
+let currentLang = localStorage.getItem('sdo_lang') || 'zh';
+let modalAction = null;
+let smartScanCache = null;
+let compactOsEnabled = false;
+let currentSunburst = null;
+let currentSunburstPath = '';
+let collectorMap = new Map(); // path -> {name, size_bytes, size_str}
+
+function moveNavIndicator(btn) {
+  const ind = document.getElementById('navIndicator');
+  if (!ind || !btn) return;
+  ind.style.transform = `translateY(${btn.offsetTop}px)`;
+  ind.style.height = `${btn.offsetHeight}px`;
+}
+function switchPage(id) {
+  let act = null;
+  document.querySelectorAll('.nav-item').forEach(b => { const on = b.dataset.page === id; b.classList.toggle('active', on); if (on) act = b; });
+  moveNavIndicator(act);
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + id));
+  document.getElementById('pageTitle').textContent = I18N[currentLang].titles[id] || '';
+  if (id === 'safety') loadSafetyData();
+}
+document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
+window.addEventListener('resize', () => moveNavIndicator(document.querySelector('.nav-item.active')));
+requestAnimationFrame(() => moveNavIndicator(document.querySelector('.nav-item.active')));
+
+// Dark-First Theme Switch
+function applyTheme(light) {
+  document.documentElement.classList.toggle('light', light);
+  localStorage.setItem('sdo_theme_v2', light ? 'light' : 'dark');
+  document.getElementById('themeIcon').innerHTML = light
+    ? '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
+    : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/>';
+}
+function toggleTheme() { applyTheme(!document.documentElement.classList.contains('light')); }
+if (localStorage.getItem('sdo_theme_v2') === 'light') applyTheme(true);
+
+function applyLang(lang) {
+  currentLang = lang === 'en' ? 'en' : 'zh';
+  localStorage.setItem('sdo_lang', currentLang);
+  const t = I18N[currentLang];
+  document.querySelector('.brand-title').textContent = t.brand;
+  document.getElementById('btnLang').textContent = t.lang;
+  document.getElementById('btnCheckUpdate').textContent = t.upd;
+  document.getElementById('btnSmartScan').textContent = t.smart;
+  document.getElementById('btnDeepScan').textContent = t.deep;
+  document.querySelectorAll('.nav-item').forEach(b => {
+    const svg = b.querySelector('svg');
+    if (svg && t.titles[b.dataset.page]) { b.innerHTML = ''; b.appendChild(svg); b.appendChild(document.createTextNode(' ' + t.titles[b.dataset.page])); }
+  });
+  const ak = document.querySelector('.nav-item.active')?.dataset.page || 'dashboard';
+  document.getElementById('pageTitle').textContent = t.titles[ak] || '';
+}
+function toggleLang() { applyLang(currentLang === 'zh' ? 'en' : 'zh'); }
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtSize(b) {
+  if (b == null || b < 0) return 'Locked';
+  const u = ['B','KB','MB','GB','TB']; let v = Number(b), i = 0;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return v.toFixed(i === 0 ? 0 : 2) + ' ' + u[i];
+}
+function toast(msg, type = 'ok') {
+  const box = document.getElementById('toastBox');
+  const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg;
+  box.appendChild(el); setTimeout(() => el.remove(), 3600);
+}
+function openModal(title, msg, onConfirm) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  modalAction = onConfirm;
+  document.getElementById('modalMask').classList.add('show');
+}
+function closeModal() { document.getElementById('modalMask').classList.remove('show'); modalAction = null; }
+document.getElementById('modalConfirmBtn').addEventListener('click', async () => { const fn = modalAction; closeModal(); if (fn) await fn(); });
+
+async function api(path, body = null) {
+  const opts = body ? { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) } : {};
+  const res = await fetch(path, opts); const data = await res.json();
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+function setLoading(id, on, lbl) {
+  const b = document.getElementById(id); if (!b) return;
+  if (on) { b.dataset.orig = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spinner"></span> ' + (lbl || '处理中...'); }
+  else { b.disabled = false; if (b.dataset.orig) b.innerHTML = b.dataset.orig; }
+}
+function celebrate() {
+  const c = document.getElementById('confettiCanvas'), ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const cols = ['#22d3ee','#3b82f6','#a855f7','#10b981','#f43f5e'];
+  const ps = Array.from({length: 38}, () => ({ x: c.width*0.45+(Math.random()-0.5)*160, y: c.height*0.45, vx:(Math.random()-0.5)*9, vy:-Math.random()*8-2, s:Math.random()*5+3, col:cols[Math.floor(Math.random()*cols.length)], a:1 }));
+  let f = 0;
+  (function draw() {
+    ctx.clearRect(0,0,c.width,c.height); let ok = false;
+    for (const p of ps) { p.x+=p.vx; p.y+=p.vy; p.vy+=0.26; p.a-=0.017; if (p.a>0) { ok=true; ctx.globalAlpha=p.a; ctx.fillStyle=p.col; ctx.fillRect(p.x,p.y,p.s,p.s*0.6); } }
+    if (ok && f++<85) requestAnimationFrame(draw); else ctx.clearRect(0,0,c.width,c.height);
+  })();
+}
+async function revealPath(p) { try { await api('/api/reveal', { path: p }); } catch (e) { toast(e.message, 'err'); } }
+async function recycleSingle(p, onDone) {
+  openModal('移入回收站', `确定将以下项目移入 Windows 回收站吗？\n\n${p}`, async () => {
+    try { const r = await api('/api/recycle', { path: p }); if (r.ok) { toast('已安全移入回收站'); celebrate(); if (onDone) onDone(); } else toast(r.error || '失败', 'err'); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+}
+
+// ==========================================
+// DAISYDISK INTERACTIVE MULTI-RING SUNBURST
+// ==========================================
+function polar(cx, cy, r, deg) {
+  const rad = (deg - 90) * Math.PI / 180;
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+}
+function arcPath(cx, cy, rIn, rOut, a0, a1) {
+  if (a1 - a0 >= 359.9) a1 = a0 + 359.8;
+  const [x1, y1] = polar(cx, cy, rOut, a0), [x2, y2] = polar(cx, cy, rOut, a1);
+  const [x3, y3] = polar(cx, cy, rIn, a1), [x4, y4] = polar(cx, cy, rIn, a0);
+  const lg = (a1 - a0) > 180 ? 1 : 0;
+  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${rOut} ${rOut} 0 ${lg} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${rIn} ${rIn} 0 ${lg} 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+}
+
+function setCenterHUD(title, sizeStr, sub) {
+  document.getElementById('sbCenterTitle').textContent = title;
+  document.getElementById('sbCenterSize').textContent = sizeStr;
+  document.getElementById('sbCenterSub').textContent = sub;
+}
+
+function renderSunburst(data) {
+  currentSunburst = data;
+  currentSunburstPath = data.path || '';
+  const svg = document.getElementById('sunburstSvg');
+  svg.innerHTML = '';
+  const kids = (data.children || []).filter(c => c.size_bytes > 0);
+  const total = kids.reduce((s, c) => s + c.size_bytes, 0) || 1;
+  setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
+
+  // Breadcrumbs
+  const cb = document.getElementById('crumbBar');
+  if (!data.path) {
+    cb.innerHTML = `<span class="crumb cur" onclick="loadSunburst('')">本地计算机</span>`;
+  } else {
+    const parts = data.path.replace(/\\+$/, '').split('\\');
+    let acc = '';
+    cb.innerHTML = `<span class="crumb" onclick="loadSunburst('')">本地计算机</span>` + parts.map((pt, idx) => {
+      acc = idx === 0 ? pt + '\\' : acc + pt + '\\';
+      const target = acc;
+      return `<span>›</span><span class="crumb ${idx === parts.length - 1 ? 'cur' : ''}" onclick='loadSunburst(${JSON.stringify(target)})'>${esc(pt)}</span>`;
+    }).join('');
+  }
+
+  // Render SVG concentric rings (Ring 1: 86..144, Ring 2: 148..198)
+  const cx = 210, cy = 210;
+  let curAngle = 0;
+  const ns = 'http://www.w3.org/2000/svg';
+
+  kids.forEach((child, idx) => {
+    const sweep = Math.max(3, (child.size_bytes / total) * 360);
+    const col = PALETTE[idx % PALETTE.length];
+    const endAngle = Math.min(360, curAngle + sweep);
+
+    const p1 = document.createElementNS(ns, 'path');
+    p1.setAttribute('d', arcPath(cx, cy, 86, 145, curAngle, endAngle));
+    p1.setAttribute('fill', col);
+    p1.setAttribute('class', 'sb-arc');
+    p1.dataset.idx = String(idx);
+    const pct = ((child.size_bytes / total) * 100).toFixed(1);
+    p1.addEventListener('mouseenter', () => {
+      svg.classList.add('dimming');
+      p1.classList.add('hl');
+      document.getElementById('hog-' + idx)?.classList.add('hl');
+      setCenterHUD(child.name, child.size_str, `${pct}% · ${child.is_dir ? '点击下钻' : '文件'}`);
+    });
+    p1.addEventListener('mouseleave', () => {
+      svg.classList.remove('dimming');
+      p1.classList.remove('hl');
+      document.getElementById('hog-' + idx)?.classList.remove('hl');
+      setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
+    });
+    p1.addEventListener('click', () => { if (child.is_dir) loadSunburst(child.path); else revealPath(child.path); });
+    svg.appendChild(p1);
+
+    // Ring 2: children of this slice
+    const subKids = (child.children || []).filter(s => s.size_bytes > 0);
+    if (subKids.length && sweep > 10) {
+      const subTot = subKids.reduce((s, c) => s + c.size_bytes, 0) || 1;
+      let subA = curAngle;
+      subKids.forEach((sk, sIdx) => {
+        const subSweep = (sk.size_bytes / subTot) * (endAngle - curAngle);
+        if (subSweep < 2) return;
+        const p2 = document.createElementNS(ns, 'path');
+        p2.setAttribute('d', arcPath(cx, cy, 149, 196, subA, subA + subSweep));
+        p2.setAttribute('fill', col);
+        p2.setAttribute('fill-opacity', (0.72 - (sIdx % 3) * 0.14).toFixed(2));
+        p2.setAttribute('class', 'sb-arc');
+        p2.addEventListener('mouseenter', () => {
+          svg.classList.add('dimming'); p2.classList.add('hl');
+          setCenterHUD(sk.name, sk.size_str, `${child.name} 子项`);
+        });
+        p2.addEventListener('mouseleave', () => {
+          svg.classList.remove('dimming'); p2.classList.remove('hl');
+          setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
+        });
+        p2.addEventListener('click', () => { if (sk.is_dir) loadSunburst(sk.path); else revealPath(sk.path); });
+        svg.appendChild(p2);
+        subA += subSweep;
+      });
+    }
+    curAngle = endAngle;
+  });
+
+  // Render Right Inspector: Space Hogs List
+  document.getElementById('inspTitle').textContent = `${data.name} · 空间黑洞 Top ${kids.length}`;
+  const hl = document.getElementById('hogList');
+  if (!kids.length) {
+    hl.innerHTML = '<div class="empty">当前目录为空或无权限读取</div>';
+    return;
+  }
+  const maxSz = kids[0].size_bytes || 1;
+  hl.innerHTML = kids.map((c, idx) => {
+    const col = PALETTE[idx % PALETTE.length];
+    const barW = Math.max(4, (c.size_bytes / maxSz) * 100).toFixed(1);
+    const canCollect = Boolean(data.path); // Don't collect whole C:\ drive root!
+    return `
+      <div class="hog-row" id="hog-${idx}"
+        onmouseenter="hlArc(${idx}, true)" onmouseleave="hlArc(${idx}, false)"
+        onclick='${c.is_dir ? `loadSunburst(${JSON.stringify(c.path)})` : `revealPath(${JSON.stringify(c.path)})`}'>
+        <div class="hog-left">
+          <span class="hog-dot" style="background:${col};box-shadow:0 0 8px ${col}66;"></span>
+          <div class="hog-info">
+            <div class="hog-name">${esc(c.name)}</div>
+            <div class="hog-bar-track"><div class="hog-bar-fill" style="width:${barW}%;background:${col}"></div></div>
+          </div>
+        </div>
+        <div class="hog-right" onclick="event.stopPropagation()">
+          <span class="hog-sz">${esc(c.size_str)}</span>
+          <button class="hog-btn" onclick='revealPath(${JSON.stringify(c.path)})'>位置</button>
+          ${canCollect ? `<button class="hog-btn" onclick='addToCollector(${JSON.stringify(c.path)}, ${JSON.stringify(c.name)}, ${c.size_bytes})'>+收集</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function hlArc(idx, on) {
+  const svg = document.getElementById('sunburstSvg');
+  const arc = svg.querySelector(`.sb-arc[data-idx="${idx}"]`);
+  if (!arc) return;
+  svg.classList.toggle('dimming', on);
+  arc.classList.toggle('hl', on);
+  if (on && currentSunburst?.children?.[idx]) {
+    const c = currentSunburst.children[idx];
+    setCenterHUD(c.name, c.size_str, c.is_dir ? '点击下钻' : '文件');
+  } else if (currentSunburst) {
+    setCenterHUD(currentSunburst.name, fmtSize(currentSunburst.size_bytes), currentSunburst.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
+  }
+}
+
+async function loadSunburst(path = '') {
+  const wrap = document.getElementById('sunburstWrap');
+  wrap.classList.add('scanning');
+  setCenterHUD('扫描中...', '...', '穿透计算目录体积');
+  try {
+    const res = await api('/api/sunburst?path=' + encodeURIComponent(path));
+    if (!res.ok) throw new Error(res.error || '读取失败');
+    renderSunburst(res);
+    document.querySelectorAll('.dpill').forEach(b => b.classList.toggle('active', b.dataset.path === (res.path || '')));
+  } catch (e) { toast(e.message, 'err'); }
+  finally { wrap.classList.remove('scanning'); }
+}
+
+function zoomOutSunburst() {
+  if (currentSunburst && currentSunburst.parent !== null && currentSunburst.parent !== undefined) {
+    loadSunburst(currentSunburst.parent);
+  }
+}
+
+// Collector Drawer
+function renderCollector() {
+  let sum = 0;
+  for (const v of collectorMap.values()) sum += v.size_bytes;
+  document.getElementById('colCount').textContent = collectorMap.size;
+  document.getElementById('colSize').textContent = fmtSize(sum);
+  document.getElementById('btnColClear').disabled = collectorMap.size === 0;
+  document.getElementById('btnColExec').disabled = collectorMap.size === 0;
+}
+function addToCollector(path, name, size_bytes) {
+  if (collectorMap.has(path)) return toast('已在收集箱中');
+  collectorMap.set(path, { name, size_bytes });
+  renderCollector();
+  toast(`已加入收集箱：${name}`);
+}
+function clearCollector() { collectorMap.clear(); renderCollector(); }
+function confirmCollectorClean() {
+  const items = Array.from(collectorMap.entries());
+  if (!items.length) return;
+  const total = items.reduce((s, [, v]) => s + v.size_bytes, 0);
+  openModal('清空收集箱（移入回收站）', `将把收集箱里的 ${items.length} 个项目（共 ${fmtSize(total)}）安全移入 Windows 回收站，随时可还原。`, async () => {
+    let ok = 0;
+    for (const [p] of items) { try { const r = await api('/api/recycle', { path: p }); if (r.ok) ok++; } catch (e) {} }
+    clearCollector(); celebrate(); toast(`已安全移入回收站 ${ok} 项`); loadSunburst(currentSunburstPath); refreshDashboard(false);
+  });
+}
+
+// Smart One-Click Scan
+async function runSmartScan() {
+  const wrap = document.getElementById('sunburstWrap');
+  wrap.classList.add('scanning');
+  setLoading('btnSmartScan', true, '正在体检...');
+  document.getElementById('pilCache').textContent = '扫描中';
+  document.getElementById('pilInst').textContent = '扫描中';
+  try {
+    const [cleanRes, instRes] = await Promise.all([
+      api('/api/clean', { execute: false, playwright: true, edge: true, include_ai_models: false }),
+      api('/api/installers', { min_size_mb: 5, execute: false })
+    ]);
+    const cb = Number(cleanRes.dev_caches?.estimated_bytes || 0) + Number(cleanRes.playwright?.total_bytes || 0) + Number(cleanRes.edge?.total_bytes || 0);
+    const ib = Number(instRes.total_bytes || 0);
+    const tot = cb + ib;
+    smartScanCache = { cb, ib, tot, instCount: instRes.count || 0 };
+    document.getElementById('pilCache').textContent = fmtSize(cb);
+    document.getElementById('pilInst').textContent = `${fmtSize(ib)} (${instRes.count || 0})`;
+    const bc = document.getElementById('btnSmartClean');
+    if (tot > 1024 * 1024) { bc.style.display = 'inline-flex'; bc.textContent = `一键安全释放 ${fmtSize(tot)}`; }
+    else { bc.style.display = 'none'; }
+    toast(tot > 1024 * 1024 ? `体检完成，发现 ${fmtSize(tot)} 可安全释放` : '体检完成，你的电脑非常干净');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { wrap.classList.remove('scanning'); setLoading('btnSmartScan', false); }
+}
+
+function confirmSmartClean() {
+  if (!smartScanCache) return;
+  openModal('一键安全释放', `将安全释放约 ${fmtSize(smartScanCache.tot)}（系统/开发缓存 + 遗留安装包），全部移入回收站可还原。`, async () => {
+    setLoading('btnSmartClean', true, '释放中...');
+    try {
+      await api('/api/clean', { execute: true, playwright: true, edge: true, include_ai_models: false });
+      if (smartScanCache.instCount > 0) await api('/api/installers', { min_size_mb: 5, execute: true });
+      celebrate(); toast(`已安全释放约 ${fmtSize(smartScanCache.tot)}`);
+      document.getElementById('btnSmartClean').style.display = 'none';
+      document.getElementById('pilCache').textContent = '已清理';
+      document.getElementById('pilInst').textContent = '已清理';
+      refreshDashboard(false); loadSunburst(currentSunburstPath);
+    } catch (e) { toast(e.message, 'err'); }
+    finally { setLoading('btnSmartClean', false); }
+  });
+}
+
+async function loadInfo() {
+  try {
+    const info = await api('/api/info');
+    document.getElementById('versionTag').textContent = 'v' + info.version;
+    const dot = document.getElementById('adminDot'), badge = document.getElementById('adminBadge');
+    if (info.is_admin) { dot.className = 'dot dot-blue'; badge.textContent = '管理员权限'; }
+    else { dot.className = 'dot dot-amber'; badge.textContent = '普通权限'; }
+    document.getElementById('treemapChips').innerHTML = (info.quick_paths || []).map(qp =>
+      `<span class="chip" onclick="document.getElementById('treemapPath').value=${JSON.stringify(qp.path)}">${esc(qp.label)} (${esc(qp.path)})</span>`
+    ).join('');
+    if (info.quick_paths?.length) document.getElementById('treemapPath').value = info.quick_paths[0].path;
+  } catch (e) {}
+}
+
+async function refreshDashboard(full = false) {
+  if (full) setLoading('btnDeepScan', true, '诊断中...');
+  try {
+    const rep = await api('/api/diagnose?full=' + (full ? '1' : '0'));
+    const drives = rep.drives || [];
+    const totalFree = drives.reduce((a, d) => a + (d.free_bytes || 0), 0);
+    document.getElementById('kpiFree').textContent = fmtSize(totalFree);
+    document.getElementById('drivePills').innerHTML =
+      `<button class="dpill ${!currentSunburstPath ? 'active' : ''}" data-path="" onclick="loadSunburst('')">全部</button>` +
+      drives.map(d => {
+        const p = d.drive + '\\';
+        return `<button class="dpill ${currentSunburstPath === p ? 'active' : ''}" data-path="${esc(p)}" onclick='loadSunburst(${JSON.stringify(p)})'>${esc(d.drive)} (${d.used_pct}%)</button>`;
+      }).join('');
+
+    const co = rep.compact_os || {};
+    compactOsEnabled = Boolean(co.enabled);
+    document.getElementById('pilCompact').textContent = compactOsEnabled ? '已开启' : '未开启';
+
+    document.getElementById('reservedBody').innerHTML = (rep.reserved_files || []).map(r =>
+      `<tr><td class="mono">${esc(r.path)}</td><td class="num">${esc(r.size_str)}</td><td><span class="pill ${r.exists ? 'pill-cyan' : 'pill-green'}">${r.exists ? '已启用' : '未启用'}</span></td></tr>`
+    ).join('');
+
+    if (rep.system_deep) {
+      const sd = rep.system_deep;
+      document.getElementById('deepScanCard').style.display = 'block';
+      const vhdx = (sd.vhdx_images || []).length ? sd.vhdx_images.map(v => `<div class="mono" style="margin-top:4px;">${esc(v.size_str)} — ${esc(v.path)}</div>`).join('') : '<span style="color:var(--muted);font-size:12px;">未发现 WSL2 / Docker 虚拟盘</span>';
+      document.getElementById('deepScanBody').innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="kpi-label">WinSxS 系统组件库</div><div class="kpi-val">${esc(sd.winsxs.size_str)}</div><div class="kpi-sub">${sd.winsxs.recommend_dism ? '建议 DISM 清理' : '健康基线'}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Windows 更新缓存</div><div class="kpi-val">${esc(sd.windows_update_download.size_str)}</div><div class="kpi-sub">SoftwareDistribution</div></div>
+          <div class="kpi-box"><div class="kpi-label">Chrome 端侧 AI 模型</div><div class="kpi-val">${sd.chrome_ondevice_ai.found ? esc(sd.chrome_ondevice_ai.size_str) : '未占用'}</div><div class="kpi-sub">OptGuideOnDeviceModel</div></div>
+        </div>
+        <div style="padding:12px 20px 16px;border-top:1px solid var(--border);"><div style="font-size:12px;font-weight:600;margin-bottom:4px;">WSL2 / Docker 虚拟盘</div>${vhdx}</div>`;
+      document.getElementById('deepScanCard').scrollIntoView({ behavior: 'smooth' });
+      toast('深度诊断完成');
+    }
+  } catch (e) { toast(e.message, 'err'); }
+  finally { if (full) setLoading('btnDeepScan', false); }
+}
+
+function toggleCompactOSFromCard() {
+  const enable = !compactOsEnabled;
+  openModal(enable ? '开启 CompactOS' : '关闭 CompactOS', enable ? '调用微软官方 compact /compactos:always 无损压缩系统文件（需管理员权限，节省 3~5 GB）。' : '关闭系统压缩将增加约 3~5 GB C 盘占用。', async () => {
+    try { const r = await api('/api/compactos', { enable }); if (r.ok) { toast('CompactOS 已更新'); refreshDashboard(false); } else toast(r.error || '需要管理员权限', 'err'); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+}
+
+// Secondary Pages Logic
+async function runClean(execute) {
+  setLoading(execute ? 'btnExecClean' : 'btnScanClean', true, execute ? '清理中...' : '扫描中...');
+  try {
+    const res = await api('/api/clean', { execute, playwright: document.getElementById('chkPlaywright').checked, edge: document.getElementById('chkEdge').checked, include_ai_models: document.getElementById('chkAiModels').checked });
+    const dc = res.dev_caches || {};
+    const rows = (dc.targets || []).map(t => ({ eco: t.ecosystem, name: t.name, size: t.size_str, path: t.path }));
+    if (res.playwright?.candidates) for (const c of res.playwright.candidates) rows.push({ eco: 'Playwright', name: '旧版 ' + c.name, size: c.size_str, path: c.path });
+    if (res.edge?.candidates) for (const c of res.edge.candidates) rows.push({ eco: 'EdgeCore', name: '旧版 ' + c.name, size: c.size_str, path: c.path });
+    const tb = document.getElementById('cleanBody');
+    if (!execute) {
+      document.getElementById('cleanSummary').textContent = `发现 ${rows.length} 项可清理缓存，预计释放 ${dc.estimated_str || '0 B'}`;
+      document.getElementById('btnExecClean').disabled = rows.length === 0;
+      tb.innerHTML = rows.length ? rows.map(r => `<tr><td><span class="pill pill-cyan">${esc(r.eco)}</span></td><td>${esc(r.name)}</td><td class="num">${esc(r.size)}</td><td class="mono">${esc(r.path)}</td><td><button class="btn btn-sm" onclick='revealPath(${JSON.stringify(r.path)})'>位置</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">非常干净</td></tr>';
+      toast('缓存扫描完成');
+    } else {
+      document.getElementById('cleanSummary').textContent = `清理完成`;
+      document.getElementById('btnExecClean').disabled = true;
+      tb.innerHTML = (dc.actions || []).map(a => `<tr><td colspan="5" class="mono">${esc(a)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">已完成</td></tr>';
+      celebrate(); toast('安全清理完成'); refreshDashboard(false);
+    }
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading(execute ? 'btnExecClean' : 'btnScanClean', false); }
+}
+function confirmClean() { openModal('安全清理缓存', '所有目录类缓存移入回收站，被占用文件自动跳过。', () => runClean(true)); }
+
+async function scanInstallers(execute) {
+  setLoading(execute ? 'btnExecInst' : 'btnScanInst', true, execute ? '移入中...' : '扫描中...');
+  try {
+    const res = await api('/api/installers', { min_size_mb: Number(document.getElementById('instMinMb').value) || 5, execute });
+    document.getElementById('instSummary').textContent = execute ? `已移入回收站 ${res.count} 个（${res.total_str}）` : `找到 ${res.count} 个遗留安装包（${res.total_str}）`;
+    document.getElementById('btnExecInst').disabled = execute || res.count === 0;
+    document.getElementById('instBody').innerHTML = (res.hits || []).length ? res.hits.map(h => `<tr><td class="num">${esc(h.size_str)}</td><td>${h.age_days} 天</td><td class="mono">${esc(h.path)}</td><td style="white-space:nowrap;"><button class="btn btn-sm" onclick='revealPath(${JSON.stringify(h.path)})'>位置</button> ${execute ? '' : `<button class="btn btn-sm btn-soft-danger" onclick='recycleSingle(${JSON.stringify(h.path)}, () => scanInstallers(false))'>移入回收站</button>`}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">无遗留安装包</td></tr>';
+    if (execute) celebrate();
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading(execute ? 'btnExecInst' : 'btnScanInst', false); }
+}
+function confirmCleanInstallers() { openModal('全部移入回收站', '将所有遗留安装包移入 Windows 回收站。', () => scanInstallers(true)); }
+
+async function scanRadar() {
+  setLoading('btnScanRadar', true, '扫描中...');
+  try {
+    const minMb = Number(document.getElementById('radarMinMb').value) || 300;
+    const res = await api('/api/radar', { drives: document.getElementById('radarDrives').value.trim(), min_size_mb: minMb, top_n: 40 });
+    const eng = res.engine === 'everything_mft' ? 'Everything MFT' : '多线程引擎';
+    document.getElementById('radarSummary').innerHTML = `<span class="pill pill-green" style="margin-right:8px;">${eng} · ${res.elapsed_sec ?? 0}s</span>展示最大的 ${res.count} 个文件（>= ${minMb} MB）`;
+    document.getElementById('radarBody').innerHTML = (res.items || []).length ? res.items.map(r => `<tr><td class="num">${esc(r.size_str)}</td><td><span class="pill pill-cyan">${esc(r.category)}</span></td><td class="mono">${esc(r.path)}</td><td style="white-space:nowrap;"><button class="btn btn-sm" onclick='revealPath(${JSON.stringify(r.path)})'>位置</button> <button class="btn btn-sm btn-soft-danger" onclick='recycleSingle(${JSON.stringify(r.path)}, scanRadar)'>移入回收站</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">未找到大文件</td></tr>';
+    toast('大文件雷达扫描完成');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading('btnScanRadar', false); }
+}
+
+async function runTreemap() {
+  const path = document.getElementById('treemapPath').value.trim();
+  if (!path) return toast('请输入目录或盘符', 'err');
+  setLoading('btnTreemap', true, '生成中...');
+  try {
+    const res = await api('/api/treemap', { path, open_browser: true });
+    if (!res.ok) throw new Error(res.error || '生成失败');
+    document.getElementById('treemapResult').innerHTML = `<div class="note-bar" style="margin-bottom:0;">已生成并打开（耗时 ${res.elapsed_sec}s · ${res.total_files.toLocaleString()} 文件 · ${esc(res.total_str)}）</div>`;
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading('btnTreemap', false); }
+}
+
+async function runPurge(execute) {
+  const path = document.getElementById('purgePath').value.trim();
+  if (!path) return toast('请输入工作区目录', 'err');
+  setLoading(execute ? 'btnExecPurge' : 'btnScanPurge', true, '处理中...');
+  try {
+    const res = await api('/api/purge', { path, days: Number(document.getElementById('purgeDays').value) || 30, min_size_mb: Number(document.getElementById('purgeMinMb').value) || 20, execute });
+    document.getElementById('purgeSummary').textContent = execute ? `已移入回收站 ${res.count} 项（${res.total_str}）` : `发现 ${res.count} 项沉睡构建目录（${res.total_str}）`;
+    document.getElementById('btnExecPurge').disabled = execute || res.count === 0;
+    document.getElementById('purgeBody').innerHTML = (res.hits || []).length ? res.hits.map(h => `<tr><td class="num">${esc(h.size_str)}</td><td>${h.dormant_days} 天</td><td class="mono">${esc(h.path)}</td><td><button class="btn btn-sm" onclick='revealPath(${JSON.stringify(h.path)})'>位置</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">无匹配项</td></tr>';
+    if (execute) celebrate();
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading(execute ? 'btnExecPurge' : 'btnScanPurge', false); }
+}
+function confirmPurge() { openModal('清剿沉睡构建产物', '全部移入回收站，源代码不受影响。', () => runPurge(true)); }
+
+async function runDedupe() {
+  const path = document.getElementById('dedupePath').value.trim();
+  if (!path) return toast('请输入查重目录', 'err');
+  setLoading('btnScanDedupe', true, '查重中...');
+  try {
+    const res = await api('/api/dedupe', { path, min_size_mb: Number(document.getElementById('dedupeMinMb').value) || 10 });
+    if (!res.ok) throw new Error(res.error || '失败');
+    document.getElementById('dedupeSummary').textContent = `扫描 ${res.scanned_files.toLocaleString()} 文件，发现 ${res.group_count} 组重复（可省 ${res.total_wasted_str}）`;
+    document.getElementById('dedupeGroups').innerHTML = (res.groups || []).length ? res.groups.map((g, i) => `<div class="kpi-box" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong>第 ${i+1} 组 · ${g.copies} 份（${esc(g.file_size_str)}）</strong><span class="pill pill-amber">可省 ${esc(g.wasted_str)}</span></div>${g.files.map((fp, j) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--border);"><span class="mono">${j===0?'<span class="pill pill-green" style="margin-right:6px;">保留</span>':''}${esc(fp)}</span><span><button class="btn btn-sm" onclick='revealPath(${JSON.stringify(fp)})'>位置</button> ${j>0?`<button class="btn btn-sm btn-soft-danger" onclick='recycleSingle(${JSON.stringify(fp)}, runDedupe)'>删副本</button>`:''}</span></div>`).join('')}</div>`).join('') : '<div class="empty">无重复文件</div>';
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading('btnScanDedupe', false); }
+}
+
+async function scanAppdata() {
+  setLoading('btnScanAppdata', true, '扫描中...');
+  try {
+    const rows = await api('/api/appdata?min_size_mb=' + (Number(document.getElementById('appdataMinMb').value) || 300));
+    document.getElementById('appdataBody').innerHTML = rows.length ? rows.map(r => `<tr><td><span class="pill pill-cyan">${esc(r.scope)}</span></td><td class="num">${esc(r.size_str)}</td><td class="mono">${esc(r.path)}</td><td style="white-space:nowrap;"><button class="btn btn-sm" onclick='revealPath(${JSON.stringify(r.path)})'>位置</button> ${r.is_junction ? '<span class="pill pill-green">已搬家</span>' : `<button class="btn btn-sm btn-primary" onclick='confirmRelocate(${JSON.stringify(r.path)}, ${JSON.stringify(r.size_str)})'>无感搬家</button>`}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">无超大 AppData 目录</td></tr>';
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading('btnScanAppdata', false); }
+}
+function confirmRelocate(p, sz) {
+  openModal('AppData 无感搬家', `将 ${p} (${sz}) 迁至从盘并建 NTFS Junction 软链接。`, async () => {
+    try { const r = await api('/api/relocate', { path: p, execute: true }); if (r.ok) { celebrate(); toast('搬家成功'); scanAppdata(); } else toast(r.error || '失败', 'err'); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+}
+
+async function runCompress(execute) {
+  const path = document.getElementById('compPath').value.trim(), algo = document.getElementById('compAlgo').value;
+  if (!path) return toast('请输入目录', 'err');
+  setLoading(execute ? 'btnCompExec' : 'btnCompPreview', true, '处理中...');
+  try {
+    const res = await api('/api/compress', { path, algo, execute });
+    if (!res.ok) throw new Error(res.error || '失败');
+    if (!execute) { document.getElementById('btnCompExec').disabled = false; document.getElementById('compResult').innerHTML = `<div class="kpi-box">总计 ${esc(res.total_str)} · 可压缩 ${esc(res.compressible_str)}（${res.compressible_files} 文件）</div>`; }
+    else { celebrate(); document.getElementById('compResult').innerHTML = `<div class="note-bar" style="margin-bottom:0;">已完成 ${esc(algo.toUpperCase())} 无损压缩</div>`; }
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading(execute ? 'btnCompExec' : 'btnCompPreview', false); }
+}
+function confirmCompress() { openModal('执行 NTFS 无损压缩', '不影响正常打开与使用。', () => runCompress(true)); }
+
+async function loadSafetyData() {
+  try {
+    const [wl, ledgers, hist] = await Promise.all([api('/api/whitelist'), api('/api/ledgers'), api('/api/history')]);
+    document.getElementById('wlBody').innerHTML = wl.length ? wl.map(p => `<tr><td class="mono">${esc(p)}</td><td><button class="btn btn-sm btn-soft-danger" onclick='removeWhitelist(${JSON.stringify(p)})'>移除</button></td></tr>`).join('') : '<tr><td colspan="2" class="empty">暂无白名单</td></tr>';
+    document.getElementById('ledgerBody').innerHTML = ledgers.length ? ledgers.map(l => `<tr><td class="mono">${esc(l.name)}</td><td style="font-size:12px;color:var(--muted);">${esc(l.mtime)}</td><td><button class="btn btn-sm btn-primary" onclick='confirmRollback(${JSON.stringify(l.path)}, ${JSON.stringify(l.name)})'>一键回滚</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">暂无账本</td></tr>';
+    document.getElementById('histBody').innerHTML = hist.length ? hist.map(h => `<tr><td class="mono">${esc(h.timestamp)}</td><td><span class="pill pill-cyan">${esc(h.event)}</span></td><td>${esc(h.summary)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">暂无记录</td></tr>';
+  } catch (e) {}
+}
+async function addWhitelist() { const p = document.getElementById('wlInput').value.trim(); if (!p) return; await api('/api/whitelist', { action: 'add', path: p }); document.getElementById('wlInput').value = ''; toast('已加入白名单'); loadSafetyData(); }
+async function removeWhitelist(p) { await api('/api/whitelist', { action: 'remove', path: p }); toast('已移除'); loadSafetyData(); }
+function confirmRollback(lp, nm) { openModal('一键回滚', `按账本 ${nm} 恢复原始目录结构。`, async () => { const r = await api('/api/rollback', { ledger: lp }); if (r.ok) { celebrate(); toast(`已恢复 ${r.reverted} 项`); loadSafetyData(); } else toast(r.error || '失败', 'err'); }); }
+
+async function checkUpdates() {
+  setLoading('btnCheckUpdate', true, '...');
+  try {
+    const res = await api('/api/check-update');
+    if (!res.ok) toast('无法连接 GitHub: ' + (res.error || ''), 'err');
+    else if (res.has_update) openModal(`发现新版本 v${res.latest}`, `v${res.current} → v${res.latest}\n\n${res.release_url}`, () => window.open(res.release_url, '_blank'));
+    else toast(`当前已是最新版本 (v${res.current})`);
+  } catch (e) { toast(e.message, 'err'); }
+  finally { setLoading('btnCheckUpdate', false); }
+}
+
+setInterval(() => { fetch('/api/ping').catch(() => {}); }, 2500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fetch('/api/ping').catch(() => {}); });
+window.addEventListener('beforeunload', () => { try { navigator.sendBeacon('/api/shutdown'); } catch (e) {} });
+
+if (currentLang === 'en') applyLang('en');
+loadInfo();
+refreshDashboard(false).then(() => {
+  const firstPill = document.querySelector('.dpill[data-path]:not([data-path=""])');
+  loadSunburst(firstPill ? firstPill.dataset.path : '');
+});
+</script>
+</body>
+</html>

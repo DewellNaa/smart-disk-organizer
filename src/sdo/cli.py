@@ -228,6 +228,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_tm.add_argument("--open", action="store_true", dest="open_browser", help="Open generated HTML treemap in default browser")
     p_tm.add_argument("--json", action="store_true", help="Output structured JSON metadata")
 
+    # gui
+    p_gui = sub.add_parser("gui", help="Launch the standalone visual desktop GUI (zero external dependencies)")
+    p_gui.add_argument("--port", type=int, default=0, help="Localhost port (default: auto free port)")
+    p_gui.add_argument("--no-browser", action="store_true", help="Start local API server without opening window")
+
     return parser
 
 
@@ -578,5 +583,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             )
             print(f"Report: {res['output_path']}")
         return 0
+
+    if args.command == "gui":
+        from .gui import launch_gui
+
+        return launch_gui(
+            port=args.port,
+            open_window=not args.no_browser,
+            auto_shutdown=not args.no_browser,
+        )
 
     return 0

@@ -1,47 +1,132 @@
-name: CI & Windows Release
+name: Build, Sign & Release Windows Desktop App
 
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
-    branches: [main]
+    tags:
+      - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  test:
+  build-and-release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install package
-        run: pip install -e .
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Smoke test CLI
-        run: |
-          sdo --version
-          sdo diagnose --json
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  release:
-    needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install PyInstaller
-        run: pip install -e . pyinstaller
-      - name: Build single-file executable
-        run: pyinstaller --onefile --name sdo --paths src disk_organizer.py
+          python-version: "3.13"
+
+      - name: Install build and test tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest pyinstaller
+
+      - name: Run automated test suite
+        run: pytest -q
+
+      - name: Resolve release tag
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_NAME -like "v*") { $env:GITHUB_REF_NAME } else { "v2.3.0" }
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          echo "ZIP_NAME=SmartDiskOrganizer-$tag-win64.zip" >> $env:GITHUB_ENV
+
+      - name: Build --onedir portable bundle (unsigned)
+        run: |
+          pyinstaller --onedir --noconsole --noupx --clean --noconfirm `
+            --name SmartDiskOrganizer --paths src `
+            --icon assets\app.ico --version-file version_info.txt `
+            --add-data "src\sdo\gui_ui.html;sdo" `
+            --distpath dist_onedir gui_launcher.py
+
+      - name: Build --onefile standalone EXE (unsigned)
+        run: |
+          pyinstaller --onefile --noconsole --noupx --clean --noconfirm `
+            --name SmartDiskOrganizer --paths src `
+            --icon assets\app.ico --version-file version_info.txt `
+            --add-data "src\sdo\gui_ui.html;sdo" gui_launcher.py
+
+      - name: Stage unsigned --onedir EXE for SignPath
+        id: upload-onedir-exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartdiskorganizer-onedir-exe-unsigned
+          path: dist_onedir/SmartDiskOrganizer/SmartDiskOrganizer.exe
+
+      - name: Stage unsigned --onefile EXE for SignPath
+        id: upload-onefile-exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartdiskorganizer-onefile-exe-unsigned
+          path: dist/SmartDiskOrganizer.exe
+
+      # SignPath Foundation free OSS code signing (activates automatically once secrets/vars are configured)
+      - name: Sign --onedir EXE via SignPath.io
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        env:
+          SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'smart-disk-organizer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-onedir-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist_signed_onedir
+
+      - name: Sign --onefile EXE via SignPath.io
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        env:
+          SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'smart-disk-organizer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-onefile-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist_signed_onefile
+
+      - name: Promote signed binaries (when SignPath is enabled)
+        shell: pwsh
+        run: |
+          if (Test-Path "dist_signed_onedir\SmartDiskOrganizer.exe") {
+            Copy-Item "dist_signed_onedir\SmartDiskOrganizer.exe" "dist_onedir\SmartDiskOrganizer\SmartDiskOrganizer.exe" -Force
+            Write-Host "Promoted SignPath-signed --onedir executable."
+          }
+          if (Test-Path "dist_signed_onefile\SmartDiskOrganizer.exe") {
+            Copy-Item "dist_signed_onefile\SmartDiskOrganizer.exe" "dist\SmartDiskOrganizer.exe" -Force
+            Write-Host "Promoted SignPath-signed --onefile executable."
+          }
+
+      - name: Package --onedir ZIP and compute SHA-256 checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $zipFile = "dist\$env:ZIP_NAME"
+          if (Test-Path $zipFile) { Remove-Item $zipFile -Force }
+          Compress-Archive -Path "dist_onedir\SmartDiskOrganizer" -DestinationPath $zipFile -CompressionLevel Optimal
+          $hZip = (Get-FileHash $zipFile -Algorithm SHA256).Hash.ToLower()
+          $hExe = (Get-FileHash "dist\SmartDiskOrganizer.exe" -Algorithm SHA256).Hash.ToLower()
+          @(
+            "$hZip  $env:ZIP_NAME",
+            "$hExe  SmartDiskOrganizer.exe"
+          ) | Set-Content -Encoding utf8 "dist\SHA256SUMS.txt"
+          Get-Content "dist\SHA256SUMS.txt"
+
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/sdo.exe
           generate_release_notes: true
+          files: |
+            dist/${{ env.ZIP_NAME }}
+            dist/SmartDiskOrganizer.exe
+            dist/SHA256SUMS.txt

@@ -102,7 +102,9 @@ def safe_recycle(
     if sys.platform == "win32":
         ok, msg = _win32_send_to_recycle_bin(abs_path)
         if not ok:
-            ok, msg = _powershell_recycle_fallback(abs_path, is_dir)
+            # Never fall back to interactive VisualBasic 'OnlyErrorDialogs' UI,
+            # which pops up blocking Windows "File In Use" modals on locked temp files.
+            msg = f"已自动跳过（文件正被其他程序占用或无权限）: {msg}"
     else:
         return {"ok": False, "path": abs_path, "error": "Native Recycle Bin requires Windows"}
 

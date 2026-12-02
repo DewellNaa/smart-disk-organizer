@@ -2,26 +2,22 @@
 
 from __future__ import annotations
 
-import concurrent.futures
-import heapq
 import os
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 from ..config import is_whitelisted, load_whitelist
+from .fast_scan import scan_large_files_everything, scan_large_files_parallel
 from .recycler import safe_recycle
 from .system import (
     DiskReconciliation,
-    SYSTEM_EXCLUDED_DIRS,
     format_size,
     get_fixed_drives,
     is_junction_or_reparse,
-    is_offline_cloud_file,
 )
 
 INSTALLER_EXTS: Set[str] = {".exe", ".msi", ".msix", ".msixbundle", ".iso", ".img", ".dmg", ".pkg"}
-SKIP_RADAR_DIRS: Set[str] = {"node_modules", ".git", ".svn", ".hg"}
 
 
 def categorize_file(name: str) -> str:
@@ -48,102 +44,30 @@ def scan_radar(
     top_n: int = 30,
     workers: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Scan fixed drives concurrently for the largest files (skipping cloud placeholders & junctions)."""
+    """Scan fixed drives for the largest files.
+
+    Uses Everything's MFT index when available (entirely in-process IPC), and
+    transparently falls back to a parallel ``os.scandir`` walk otherwise.
+    Cloud placeholders and reparse points are skipped in both engines.
+    """
+    started = time.perf_counter()
     target_drives = drives or get_fixed_drives()
-    min_bytes = int(min_size_mb * 1024 * 1024)
-    max_workers = workers or min(16, (os.cpu_count() or 4) * 2)
 
-    def _scan_branch(branch_root: str) -> tuple[List[tuple[int, str]], int]:
-        local_heap: List[tuple[int, str]] = []
-        local_count = 0
-        stack = [branch_root]
-        while stack:
-            cur = stack.pop()
-            try:
-                with os.scandir(cur) as it:
-                    for entry in it:
-                        try:
-                            if is_junction_or_reparse(entry) or is_offline_cloud_file(entry):
-                                continue
-                            if entry.is_dir(follow_symlinks=False):
-                                low = entry.name.lower()
-                                if low in SYSTEM_EXCLUDED_DIRS or low in SKIP_RADAR_DIRS:
-                                    continue
-                                stack.append(entry.path)
-                            elif entry.is_file(follow_symlinks=False):
-                                local_count += 1
-                                sz = entry.stat(follow_symlinks=False).st_size
-                                if sz >= min_bytes:
-                                    if len(local_heap) < top_n:
-                                        heapq.heappush(local_heap, (sz, entry.path))
-                                    elif sz > local_heap[0][0]:
-                                        heapq.heapreplace(local_heap, (sz, entry.path))
-                        except Exception:
-                            pass
-            except Exception:
-                pass
-        return local_heap, local_count
+    result = scan_large_files_everything(target_drives, min_size_mb, top_n)
+    if result is None:
+        result = scan_large_files_parallel(
+            drives=target_drives,
+            min_size_mb=min_size_mb,
+            top_n=top_n,
+            workers=workers,
+        )
 
-    heap: List[tuple[int, str]] = []
-    scanned_files = 0
-    branches: List[str] = []
-
-    for d in target_drives:
-        root = d if os.path.isdir(d) else f"{d.strip().upper().rstrip(':')}:\\"
-        if not os.path.isdir(root):
-            continue
-        try:
-            with os.scandir(root) as it:
-                for entry in it:
-                    try:
-                        if is_junction_or_reparse(entry) or is_offline_cloud_file(entry):
-                            continue
-                        if entry.is_dir(follow_symlinks=False):
-                            low = entry.name.lower()
-                            if low not in SYSTEM_EXCLUDED_DIRS and low not in SKIP_RADAR_DIRS:
-                                branches.append(entry.path)
-                        elif entry.is_file(follow_symlinks=False):
-                            scanned_files += 1
-                            sz = entry.stat(follow_symlinks=False).st_size
-                            if sz >= min_bytes:
-                                if len(heap) < top_n:
-                                    heapq.heappush(heap, (sz, entry.path))
-                                elif sz > heap[0][0]:
-                                    heapq.heapreplace(heap, (sz, entry.path))
-                    except Exception:
-                        pass
-        except Exception:
-            pass
-
-    if branches:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
-            for sub_heap, sub_cnt in pool.map(_scan_branch, branches):
-                scanned_files += sub_cnt
-                for item in sub_heap:
-                    if len(heap) < top_n:
-                        heapq.heappush(heap, item)
-                    elif item[0] > heap[0][0]:
-                        heapq.heapreplace(heap, item)
-
-    top_items = sorted(heap, key=lambda x: x[0], reverse=True)
-    rows = [
-        {
-            "size_bytes": sz,
-            "size_str": format_size(sz),
-            "category": categorize_file(os.path.basename(p)),
-            "path": p,
-        }
-        for sz, p in top_items
-    ]
-    return {
-        "drives": target_drives,
-        "min_size_mb": min_size_mb,
-        "scanned_files": scanned_files,
-        "count": len(rows),
-        "total_bytes": sum(r["size_bytes"] for r in rows),
-        "total_str": format_size(sum(r["size_bytes"] for r in rows)),
-        "items": rows,
-    }
+    # Keep the historic schema intact, adding engine diagnostics on top of it.
+    result.setdefault("drives", target_drives)
+    result.setdefault("min_size_mb", min_size_mb)
+    result.setdefault("engine", "parallel_scandir")
+    result.setdefault("elapsed_sec", round(time.perf_counter() - started, 3))
+    return result
 
 
 def scan_installers(
