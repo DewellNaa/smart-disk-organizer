@@ -12,6 +12,10 @@ permissions:
 jobs:
   build-and-release:
     runs-on: windows-latest
+    # Job-level env is required here: a step-level `if:` is evaluated BEFORE that
+    # step's own `env:` is injected, so referencing it there silently skips signing.
+    env:
+      SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,7 +31,7 @@ jobs:
           pip install -e . pytest pyinstaller
 
       - name: Run automated test suite
-        run: pytest -q
+        run: pytest -q --strict-markers
 
       - name: Resolve release tag
         shell: pwsh
@@ -35,6 +39,7 @@ jobs:
           $tag = if ($env:GITHUB_REF_NAME -like "v*") { $env:GITHUB_REF_NAME } else { "v2.3.0" }
           echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
           echo "ZIP_NAME=SmartDiskOrganizer-$tag-win64.zip" >> $env:GITHUB_ENV
+          echo "TURBO_ZIP_NAME=SmartDiskOrganizer-$tag-turbo-win64.zip" >> $env:GITHUB_ENV
 
       - name: Build --onedir portable bundle (unsigned)
         run: |
@@ -68,8 +73,6 @@ jobs:
       # SignPath Foundation free OSS code signing (activates automatically once secrets/vars are configured)
       - name: Sign --onedir EXE via SignPath.io
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
-        env:
-          SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -82,8 +85,6 @@ jobs:
 
       - name: Sign --onefile EXE via SignPath.io
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
-        env:
-          SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -106,20 +107,78 @@ jobs:
             Write-Host "Promoted SignPath-signed --onefile executable."
           }
 
+      - name: Verify Authenticode signatures before packaging
+        shell: pwsh
+        run: |
+          $targets = @(
+            "dist_onedir\SmartDiskOrganizer\SmartDiskOrganizer.exe",
+            "dist\SmartDiskOrganizer.exe"
+          )
+          $failed = $false
+          foreach ($t in $targets) {
+            $sig = Get-AuthenticodeSignature -FilePath $t
+            $line = "$t -> $($sig.Status)"
+            if ($sig.Status -eq 'Valid') {
+              Write-Host "SIGNED $line"
+            } elseif ($env:SIGNPATH_ENABLED -eq 'true') {
+              Write-Error "SIGNING REQUIRED BUT NOT VALID: $line"
+              $failed = $true
+            } else {
+              Write-Warning "UNSIGNED (SignPath not configured): $line"
+            }
+          }
+          if ($failed) { exit 1 }
+
       - name: Package --onedir ZIP and compute SHA-256 checksums
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $bundle = "dist_onedir\SmartDiskOrganizer"
+          # Ship human-readable docs inside the portable bundle too
+          Copy-Item README.md, README_CN.md, LICENSE, PRIVACY.md, CODE_SIGNING_POLICY.md -Destination $bundle -Force
+          # Hash the EXE that is actually INSIDE the onedir ZIP, not the onefile EXE.
+          $hExe = (Get-FileHash (Join-Path $bundle "SmartDiskOrganizer.exe") -Algorithm SHA256).Hash.ToLower()
+          $hOneFile = (Get-FileHash "dist\SmartDiskOrganizer.exe" -Algorithm SHA256).Hash.ToLower()
+          # Inside the zip: only the EXE hash (a zip cannot contain its own hash).
+          @(
+            "# Smart Disk Organizer $env:RELEASE_TAG",
+            "# Verify the archive itself with the SHA256SUMS.txt published next to the ZIP on the Release page.",
+            "$hExe  SmartDiskOrganizer.exe"
+          ) | Set-Content -Encoding utf8 (Join-Path $bundle "SHA256SUMS.txt")
           $zipFile = "dist\$env:ZIP_NAME"
           if (Test-Path $zipFile) { Remove-Item $zipFile -Force }
-          Compress-Archive -Path "dist_onedir\SmartDiskOrganizer" -DestinationPath $zipFile -CompressionLevel Optimal
+          # Use .NET ZipArchive with forward-slash entry names. Compress-Archive
+          # emits backslashes, which breaks unzip/7z on non-Windows platforms.
+          Add-Type -AssemblyName System.IO.Compression
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          if (Test-Path $zipFile) { Remove-Item $zipFile -Force }
+          $zs = [System.IO.Compression.ZipFile]::Open($zipFile, [System.IO.Compression.ZipArchiveMode]::Create)
+          try {
+            Get-ChildItem -Path $bundle -Recurse -File | ForEach-Object {
+              $name = $_.FullName.Substring((Resolve-Path $bundle).Path.Length + 1).Replace('\', '/')
+              [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zs, $_.FullName, $name, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+            }
+          } finally { $zs.Dispose() }
           $hZip = (Get-FileHash $zipFile -Algorithm SHA256).Hash.ToLower()
-          $hExe = (Get-FileHash "dist\SmartDiskOrganizer.exe" -Algorithm SHA256).Hash.ToLower()
           @(
             "$hZip  $env:ZIP_NAME",
-            "$hExe  SmartDiskOrganizer.exe"
+            "$hExe  SmartDiskOrganizer.exe",
+            "$hOneFile  SmartDiskOrganizer-onefile.exe"
           ) | Set-Content -Encoding utf8 "dist\SHA256SUMS.txt"
           Get-Content "dist\SHA256SUMS.txt"
+
+      - name: Build Turbo ZIP with bundled scan engines
+        shell: pwsh
+        run: |
+          # Czkawka is MIT-licensed (LICENSE_MIT_EVERYTHING_OUTSIDE_ANY_CARGO_APP_LIBRARY).
+          # Everything (es.exe) is auto-detected from the user's system rather than bundled.
+          $eng = "engines_download"
+          New-Item -ItemType Directory -Force -Path $eng | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/qarmin/czkawka/releases/download/12.0.2/windows_czkawka_cli.exe" -OutFile "$eng\czkawka_cli.exe"
+          # Reuse the exact same bundle as the light ZIP; copy engines in only for Turbo.
+          python tools/package.py "dist_onedir\SmartDiskOrganizer" "dist\$env:TURBO_ZIP_NAME" --turbo-engines $eng --tag "$env:RELEASE_TAG-turbo"
+          $hTurbo = (Get-FileHash "dist\$env:TURBO_ZIP_NAME" -Algorithm SHA256).Hash.ToLower()
+          Add-Content -Path "dist\SHA256SUMS.txt" -Value "$hTurbo  $env:TURBO_ZIP_NAME"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -128,5 +187,6 @@ jobs:
           generate_release_notes: true
           files: |
             dist/${{ env.ZIP_NAME }}
+            dist/${{ env.TURBO_ZIP_NAME }}
             dist/SmartDiskOrganizer.exe
             dist/SHA256SUMS.txt

@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.2
+# Smart Disk Organizer (`sdo`) v2.3.0
 
 <div align="center">
 
@@ -99,14 +99,18 @@ sdo history
 
 ## 桌面可视化版（`v2.3.0`）
 
-支持零依赖深空暗黑交互式旭日星图桌面界面（命令 `sdo gui`，或直接从 [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases) 下载免安装绿色版 `SmartDiskOrganizer-v2.3.0-win64.zip` 双击即用）：
+支持零依赖深空暗黑交互式旭日星图桌面界面（命令 `sdo gui`，或直接从 [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases) 下载免安装绿色版双击即用）：
+
+- **`SmartDiskOrganizer-v2.3.0-win64.zip`**（约 9 MB）：轻量版。自动探测本机已安装的 Everything / Czkawka，没有则用内置扫描器。
+- **`SmartDiskOrganizer-v2.3.0-turbo-win64.zip`**（约 27 MB）：Turbo 版。内置 **Czkawka CLI（Rust, MIT）**，开箱即享多线程急速查重；若本机已安装并运行 Everything，会自动接入 MFT 极速大文件检索，未安装时自动回落至内置多线程 `os.scandir`。
+
+用 `sdo engines` 查看当前实际启用的引擎。两者功能完全相同，差别只在扫描速度。
 
 ![Smart Disk Organizer 桌面星图界面](assets/preview-sunburst.png)
 
 ## 代码签名与隐私声明
 
-开源免费代码签名由 [SignPath.io](https://signpath.io/) 提供，证书由 [SignPath Foundation](https://signpath.org/) 签发。  
-完整构建溯源、签名范围与零遥测隐私承诺详见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) 与 [PRIVACY.md](PRIVACY.md)。
+发布流水线已接入 [SignPath.io](https://signpath.io/) 的免费开源代码签名（证书由 [SignPath Foundation](https://signpath.org/) 签发），但**只有在仓库所有者配置了 SignPath 密钥/变量后才会真正签名**。在此之前发布的二进制文件均为**未签名**状态——请在信任前检查数字签名，首次运行可能触发 SmartScreen 警告。当前状态、构建溯源与签名范围详见 [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)；零遥测隐私承诺详见 [PRIVACY.md](PRIVACY.md)。
 
 ## 开源协议
 

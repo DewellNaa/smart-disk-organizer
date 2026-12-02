@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from ..config import is_whitelisted, load_whitelist
+from .external_engines import czkawka_duplicates
 from .system import (
     SYSTEM_EXCLUDED_DIRS,
     format_size,
@@ -47,13 +48,19 @@ def find_duplicates(
     min_size_mb: float = 10.0,
     max_groups: int = 50,
 ) -> Dict[str, Any]:
-    """Find exact duplicate files using 3-stage bucketing with zero false positives."""
+    """Find exact duplicates. Uses Czkawka's Rust engine when available,
+    otherwise falls back to the built-in 3-stage pure-Python bucketer."""
     abs_root = os.path.abspath(str(root_path))
     if not os.path.isdir(abs_root):
         return {"ok": False, "error": f"Directory not found: {abs_root}"}
 
     wl = load_whitelist()
     min_bytes = int(min_size_mb * 1024 * 1024)
+
+    # Fast path: Czkawka (Rust, multi-threaded, cached hashes, zero false positives).
+    external = czkawka_duplicates(abs_root, min_bytes, max_groups=max_groups, whitelist=wl)
+    if external is not None:
+        return external
 
     # Stage 1: Group by exact file size
     size_buckets: Dict[int, List[str]] = defaultdict(list)
@@ -132,6 +139,8 @@ def find_duplicates(
     return {
         "ok": True,
         "root": abs_root,
+        "engine": "python",
+        "engine_detail": "Built-in 3-stage BLAKE2b (single-threaded)",
         "min_size_mb": min_size_mb,
         "scanned_files": scanned_files,
         "group_count": len(groups),

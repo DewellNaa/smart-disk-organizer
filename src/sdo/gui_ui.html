@@ -450,7 +450,7 @@
 
     <nav class="nav" id="sidebarNav">
       <div class="nav-indicator" id="navIndicator"></div>
-      <div class="nav-label">核心视图</div>
+      <div class="nav-label" id="navLabelCore">核心视图</div>
       <button class="nav-item active" data-page="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6"/><path d="M21 12h-6"/></svg>
         空间星图体检
@@ -468,7 +468,7 @@
         离线矩形树图
       </button>
 
-      <div class="nav-label">深度治理</div>
+      <div class="nav-label" id="navLabelAdvanced">深度治理</div>
       <button class="nav-item" data-page="dev">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
         项目瘦身与查重
@@ -484,8 +484,8 @@
     </nav>
 
     <div class="sidebar-footer">
-      <div class="status-line"><span class="dot dot-green"></span><span>回收站守护 · 可还原</span></div>
-      <div class="status-line"><span class="dot dot-amber" id="adminDot"></span><span id="adminBadge">权限检测中...</span></div>
+      <div class="status-line"><span class="dot dot-green"></span><span data-i18n="recycleGuard">回收站守护 · 可还原</span></div>
+      <div class="status-line"><span class="dot dot-amber" id="adminDot"></span><span id="adminBadge" data-i18n="checkingPerm">权限检测中...</span></div>
     </div>
   </aside>
 
@@ -511,25 +511,25 @@
           <!-- Left: Glowing Multi-Ring Sunburst Visualizer -->
           <div class="glass-panel">
             <div class="viz-header">
-              <div class="crumb-bar" id="crumbBar"><span class="crumb cur">本地计算机</span></div>
+              <div class="crumb-bar" id="crumbBar"><span class="crumb cur" data-i18n="thisPC">本地计算机</span></div>
               <div class="drive-pills" id="drivePills"></div>
             </div>
 
             <div class="sunburst-wrap" id="sunburstWrap">
               <svg class="sunburst-svg" id="sunburstSvg" viewBox="0 0 420 420"></svg>
               <div class="sb-center" id="sbCenter" onclick="zoomOutSunburst()" title="点击返回上一级">
-                <div class="sb-c-title" id="sbCenterTitle">正在绘制星图</div>
+                <div class="sb-c-title" id="sbCenterTitle" data-i18n="drawingMap">正在绘制星图</div>
                 <div class="sb-c-size" id="sbCenterSize">--</div>
-                <div class="sb-c-sub" id="sbCenterSub">点击扇区下钻</div>
+                <div class="sb-c-sub" id="sbCenterSub" data-i18n="clickDrill">点击扇区下钻</div>
               </div>
             </div>
 
             <div class="viz-footer">
               <div class="kpi-strip">
-                <div><div class="kpi-mini-lbl">全盘可用</div><div class="kpi-mini-val" id="kpiFree">--</div></div>
-                <div><div class="kpi-mini-lbl">可清理缓存</div><div class="kpi-mini-val" id="pilCache" style="color:var(--cyan);">待扫描</div></div>
-                <div><div class="kpi-mini-lbl">遗留安装包</div><div class="kpi-mini-val" id="pilInst" style="color:var(--violet);">待扫描</div></div>
-                <div style="cursor:pointer;" onclick="toggleCompactOSFromCard()"><div class="kpi-mini-lbl">CompactOS</div><div class="kpi-mini-val" id="pilCompact" style="color:var(--emerald);">检测中</div></div>
+                <div><div class="kpi-mini-lbl" data-i18n="kpiFree">全盘可用</div><div class="kpi-mini-val" id="kpiFree">--</div></div>
+                <div><div class="kpi-mini-lbl" data-i18n="kpiCache">可清理缓存</div><div class="kpi-mini-val" id="pilCache" style="color:var(--cyan);" data-i18n="notScanned">待扫描</div></div>
+                <div><div class="kpi-mini-lbl" data-i18n="kpiInstallers">遗留安装包</div><div class="kpi-mini-val" id="pilInst" style="color:var(--violet);" data-i18n="notScanned">待扫描</div></div>
+                <div style="cursor:pointer;" onclick="toggleCompactOSFromCard()"><div class="kpi-mini-lbl">CompactOS</div><div class="kpi-mini-val" id="pilCompact" style="color:var(--emerald);" data-i18n="detecting">检测中</div></div>
               </div>
               <div class="toolbar">
                 <button class="btn-glow" id="btnSmartScan" onclick="runSmartScan()">智能一键体检</button>
@@ -543,8 +543,8 @@
           <div class="glass-panel">
             <div class="insp-head">
               <div>
-                <div class="insp-title" id="inspTitle">空间黑洞 Top 榜</div>
-                <div class="insp-sub" id="inspSub">悬停联动星图 · 点击目录深入 · 加入收集箱批量移入回收站</div>
+                <div class="insp-title" id="inspTitle" data-i18n="spaceHogs">空间黑洞 Top 榜</div>
+                <div class="insp-sub" id="inspSub" data-i18n="inspHint">悬停联动星图 · 点击目录深入 · 加入收集箱批量移入回收站</div>
               </div>
             </div>
 
@@ -554,12 +554,12 @@
 
             <div class="collector">
               <div>
-                <div class="col-meta">清理收集箱（Collector · 安全移入回收站）</div>
-                <div class="col-val">已收集 <span id="colCount">0</span> 项 · 共 <span id="colSize">0 B</span></div>
+                <div class="col-meta" data-i18n="collectorDesc">清理收集箱（Collector · 安全移入回收站）</div>
+                <div class="col-val"><span data-i18n="collected">已收集</span> <span id="colCount">0</span> <span data-i18n="items">项</span> · <span data-i18n="total">共</span> <span id="colSize">0 B</span></div>
               </div>
               <div class="toolbar">
-                <button class="btn btn-sm" id="btnColClear" onclick="clearCollector()" disabled>清空</button>
-                <button class="btn btn-danger btn-sm" id="btnColExec" onclick="confirmCollectorClean()" disabled>移入回收站</button>
+                <button class="btn btn-sm" id="btnColClear" onclick="clearCollector()" data-i18n="clear" disabled>清空</button>
+                <button class="btn btn-danger btn-sm" id="btnColExec" onclick="confirmCollectorClean()" data-i18n="toRecycle" disabled>移入回收站</button>
               </div>
             </div>
           </div>
@@ -682,8 +682,18 @@
 <script>
 const PALETTE = ['#22d3ee','#3b82f6','#6366f1','#a855f7','#ec4899','#f43f5e','#f59e0b','#10b981','#14b8a6','#0ea5e9','#8b5cf6','#fb7185'];
 const I18N = {
-  zh: { brand: '智能磁盘星图', titles: { dashboard:'空间星图体检', clean:'一键缓存清理', radar:'大文件与安装包', treemap:'离线矩形树图', dev:'项目瘦身与查重', system:'AppData 搬家与压缩', safety:'白名单与回滚' }, smart:'智能一键体检', deep:'深度诊断', upd:'检查更新', lang:'EN' },
-  en: { brand: 'Smart Disk Map', titles: { dashboard:'Storage Sunburst', clean:'Cache Cleaner', radar:'Large Files & Installers', treemap:'Space Treemap', dev:'Dev Purge & Dedupe', system:'AppData & Compress', safety:'Whitelist & Rollback' }, smart:'Smart Scan', deep:'Deep Scan', upd:'Updates', lang:'中文' }
+  zh: { brand: '智能磁盘星图', titles: { dashboard:'空间星图体检', clean:'一键缓存清理', radar:'大文件与安装包', treemap:'离线矩形树图', dev:'项目瘦身与查重', system:'AppData 搬家与压缩', safety:'白名单与回滚' }, smart:'智能一键体检', deep:'深度诊断', upd:'检查更新', lang:'EN', navCore:'核心视图', navAdvanced:'深度治理',
+    recycleGuard:'回收站守护 · 可还原', checkingPerm:'权限检测中...', thisPC:'本地计算机', drawingMap:'正在绘制星图', clickDrill:'点击扇区下钻',
+    kpiFree:'全盘可用', kpiCache:'可清理缓存', kpiInstallers:'遗留安装包', notScanned:'待扫描', detecting:'检测中',
+    spaceHogs:'空间黑洞 Top 榜', inspHint:'悬停联动星图 · 点击目录深入 · 加入收集箱批量移入回收站', clear:'清空', toRecycle:'移入回收站',
+    clickBack:'点击圆心返回上级', clickDrillShort:'点击下钻', file:'文件', collecting:'正在扫描本地目录星图...', collected:'已收集', items:'项', total:'共', collectorDesc:'清理收集箱（Collector · 安全移入回收站）',
+    scanning:'扫描中...', computingSizes:'穿透计算目录体积', off:'未开启', on:'已开启', standardUser:'普通权限', administrator:'管理员权限', all:'全部', location:'位置', collect:'+收集', diagnosing:'诊断中...' },
+  en: { brand: 'Smart Disk Map', titles: { dashboard:'Storage Sunburst', clean:'Cache Cleaner', radar:'Large Files & Installers', treemap:'Space Treemap', dev:'Dev Purge & Dedupe', system:'AppData & Compress', safety:'Whitelist & Rollback' }, smart:'Smart Scan', deep:'Deep Scan', upd:'Updates', lang:'中文', navCore:'Core Views', navAdvanced:'Advanced',
+    recycleGuard:'Recycle Bin guard · Restorable', checkingPerm:'Checking permissions...', thisPC:'This PC', drawingMap:'Drawing map...', clickDrill:'Click a segment to drill down',
+    kpiFree:'Free Space', kpiCache:'Cleanable Cache', kpiInstallers:'Leftover Installers', notScanned:'Not scanned', detecting:'Detecting',
+    spaceHogs:'Top Space Hogs', inspHint:'Hover to highlight · Click to drill down · Collect items for recycle', clear:'Clear', toRecycle:'Recycle',
+    clickBack:'Click center to go up', clickDrillShort:'Click to drill down', file:'File', collecting:'Scanning local directories...', collected:'Collected', items:'items', total:'total', collectorDesc:'Collector (safely move to Recycle Bin)',
+    scanning:'Scanning...', computingSizes:'Computing folder sizes...', off:'Off', on:'On', standardUser:'Standard user', administrator:'Administrator', all:'All', location:'Open', collect:'+Collect', diagnosing:'Diagnosing...' }
 };
 
 let currentLang = localStorage.getItem('sdo_lang') || 'zh';
@@ -732,6 +742,14 @@ function applyLang(lang) {
   document.getElementById('btnCheckUpdate').textContent = t.upd;
   document.getElementById('btnSmartScan').textContent = t.smart;
   document.getElementById('btnDeepScan').textContent = t.deep;
+  document.getElementById('navLabelCore').textContent = t.navCore;
+  document.getElementById('navLabelAdvanced').textContent = t.navAdvanced;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const val = t[el.dataset.i18n];
+    if (val !== undefined) el.textContent = val;
+  });
+  // Note: dynamic scan results re-render their own labels; on next load they
+  // will pick up the correct language via the data-i18n attributes above.
   document.querySelectorAll('.nav-item').forEach(b => {
     const svg = b.querySelector('svg');
     if (svg && t.titles[b.dataset.page]) { b.innerHTML = ''; b.appendChild(svg); b.appendChild(document.createTextNode(' ' + t.titles[b.dataset.page])); }
@@ -740,6 +758,22 @@ function applyLang(lang) {
   document.getElementById('pageTitle').textContent = t.titles[ak] || '';
 }
 function toggleLang() { applyLang(currentLang === 'zh' ? 'en' : 'zh'); }
+
+// Translate dynamic strings emitted by JS at runtime (not covered by data-i18n).
+const DYN = {
+  '本地计算机': 'thisPC', '空间黑洞 Top': 'spaceHogs',
+  '点击圆心返回上级': 'clickBack', '点击扇区深入下钻': 'clickDrillShort',
+  '点击下钻': 'clickDrillShort', '文件': 'file', '扫描中...': 'scanning',
+  '穿透计算目录体积': 'computingSizes', '正在扫描本地目录星图...': 'collecting',
+  '待扫描': 'notScanned', '检测中': 'detecting', '未开启': 'off', '已开启': 'on',
+  '普通权限': 'standardUser', '管理员权限': 'administrator', '权限检测中...': 'checkingPerm',
+  '全部': 'all', '位置': 'location', '+收集': 'collect', '诊断中...': 'diagnosing'
+};
+function tr(text) {
+  if (currentLang === 'zh') return text;
+  const key = DYN[text];
+  return key && I18N.en[key] !== undefined ? I18N.en[key] : text;
+}
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtSize(b) {
@@ -821,16 +855,16 @@ function renderSunburst(data) {
   svg.innerHTML = '';
   const kids = (data.children || []).filter(c => c.size_bytes > 0);
   const total = kids.reduce((s, c) => s + c.size_bytes, 0) || 1;
-  setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
+  setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? tr('点击圆心返回上级') : tr('点击扇区深入下钻'));
 
   // Breadcrumbs
   const cb = document.getElementById('crumbBar');
   if (!data.path) {
-    cb.innerHTML = `<span class="crumb cur" onclick="loadSunburst('')">本地计算机</span>`;
+    cb.innerHTML = `<span class="crumb cur" onclick="loadSunburst('')">${tr('本地计算机')}</span>`;
   } else {
     const parts = data.path.replace(/\\+$/, '').split('\\');
     let acc = '';
-    cb.innerHTML = `<span class="crumb" onclick="loadSunburst('')">本地计算机</span>` + parts.map((pt, idx) => {
+    cb.innerHTML = `<span class="crumb" onclick="loadSunburst('')">${tr('本地计算机')}</span>` + parts.map((pt, idx) => {
       acc = idx === 0 ? pt + '\\' : acc + pt + '\\';
       const target = acc;
       return `<span>›</span><span class="crumb ${idx === parts.length - 1 ? 'cur' : ''}" onclick='loadSunburst(${JSON.stringify(target)})'>${esc(pt)}</span>`;
@@ -857,13 +891,13 @@ function renderSunburst(data) {
       svg.classList.add('dimming');
       p1.classList.add('hl');
       document.getElementById('hog-' + idx)?.classList.add('hl');
-      setCenterHUD(child.name, child.size_str, `${pct}% · ${child.is_dir ? '点击下钻' : '文件'}`);
+      setCenterHUD(child.name, child.size_str, `${pct}% · ${child.is_dir ? tr('点击下钻') : tr('文件')}`);
     });
     p1.addEventListener('mouseleave', () => {
       svg.classList.remove('dimming');
       p1.classList.remove('hl');
       document.getElementById('hog-' + idx)?.classList.remove('hl');
-      setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
+      setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? tr('点击圆心返回上级') : tr('点击扇区深入下钻'));
     });
     p1.addEventListener('click', () => { if (child.is_dir) loadSunburst(child.path); else revealPath(child.path); });
     svg.appendChild(p1);
@@ -887,7 +921,7 @@ function renderSunburst(data) {
         });
         p2.addEventListener('mouseleave', () => {
           svg.classList.remove('dimming'); p2.classList.remove('hl');
-          setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
+          setCenterHUD(data.name, fmtSize(data.size_bytes || total), data.parent !== null ? tr('点击圆心返回上级') : tr('点击扇区深入下钻'));
         });
         p2.addEventListener('click', () => { if (sk.is_dir) loadSunburst(sk.path); else revealPath(sk.path); });
         svg.appendChild(p2);
@@ -898,7 +932,7 @@ function renderSunburst(data) {
   });
 
   // Render Right Inspector: Space Hogs List
-  document.getElementById('inspTitle').textContent = `${data.name} · 空间黑洞 Top ${kids.length}`;
+  document.getElementById('inspTitle').textContent = `${data.name} · ${tr('空间黑洞 Top')} ${kids.length}`;
   const hl = document.getElementById('hogList');
   if (!kids.length) {
     hl.innerHTML = '<div class="empty">当前目录为空或无权限读取</div>';
@@ -922,8 +956,8 @@ function renderSunburst(data) {
         </div>
         <div class="hog-right" onclick="event.stopPropagation()">
           <span class="hog-sz">${esc(c.size_str)}</span>
-          <button class="hog-btn" onclick='revealPath(${JSON.stringify(c.path)})'>位置</button>
-          ${canCollect ? `<button class="hog-btn" onclick='addToCollector(${JSON.stringify(c.path)}, ${JSON.stringify(c.name)}, ${c.size_bytes})'>+收集</button>` : ''}
+          <button class="hog-btn" onclick='revealPath(${JSON.stringify(c.path)})'>${tr('位置')}</button>
+          ${canCollect ? `<button class="hog-btn" onclick='addToCollector(${JSON.stringify(c.path)}, ${JSON.stringify(c.name)}, ${c.size_bytes})'>${tr('+收集')}</button>` : ''}
         </div>
       </div>`;
   }).join('');
@@ -937,7 +971,7 @@ function hlArc(idx, on) {
   arc.classList.toggle('hl', on);
   if (on && currentSunburst?.children?.[idx]) {
     const c = currentSunburst.children[idx];
-    setCenterHUD(c.name, c.size_str, c.is_dir ? '点击下钻' : '文件');
+    setCenterHUD(c.name, c.size_str, c.is_dir ? tr('点击下钻') : tr('文件'));
   } else if (currentSunburst) {
     setCenterHUD(currentSunburst.name, fmtSize(currentSunburst.size_bytes), currentSunburst.parent !== null ? '点击圆心返回上级' : '点击扇区深入下钻');
   }
@@ -946,7 +980,7 @@ function hlArc(idx, on) {
 async function loadSunburst(path = '') {
   const wrap = document.getElementById('sunburstWrap');
   wrap.classList.add('scanning');
-  setCenterHUD('扫描中...', '...', '穿透计算目录体积');
+  setCenterHUD(tr('扫描中...'), '...', tr('穿透计算目录体积'));
   try {
     const res = await api('/api/sunburst?path=' + encodeURIComponent(path));
     if (!res.ok) throw new Error(res.error || '读取失败');
@@ -1037,8 +1071,8 @@ async function loadInfo() {
     const info = await api('/api/info');
     document.getElementById('versionTag').textContent = 'v' + info.version;
     const dot = document.getElementById('adminDot'), badge = document.getElementById('adminBadge');
-    if (info.is_admin) { dot.className = 'dot dot-blue'; badge.textContent = '管理员权限'; }
-    else { dot.className = 'dot dot-amber'; badge.textContent = '普通权限'; }
+    if (info.is_admin) { dot.className = 'dot dot-blue'; badge.textContent = tr('管理员权限'); }
+    else { dot.className = 'dot dot-amber'; badge.textContent = tr('普通权限'); }
     document.getElementById('treemapChips').innerHTML = (info.quick_paths || []).map(qp =>
       `<span class="chip" onclick="document.getElementById('treemapPath').value=${JSON.stringify(qp.path)}">${esc(qp.label)} (${esc(qp.path)})</span>`
     ).join('');
@@ -1054,7 +1088,7 @@ async function refreshDashboard(full = false) {
     const totalFree = drives.reduce((a, d) => a + (d.free_bytes || 0), 0);
     document.getElementById('kpiFree').textContent = fmtSize(totalFree);
     document.getElementById('drivePills').innerHTML =
-      `<button class="dpill ${!currentSunburstPath ? 'active' : ''}" data-path="" onclick="loadSunburst('')">全部</button>` +
+      `<button class="dpill ${!currentSunburstPath ? 'active' : ''}" data-path="" onclick="loadSunburst('')">${tr('全部')}</button>` +
       drives.map(d => {
         const p = d.drive + '\\';
         return `<button class="dpill ${currentSunburstPath === p ? 'active' : ''}" data-path="${esc(p)}" onclick='loadSunburst(${JSON.stringify(p)})'>${esc(d.drive)} (${d.used_pct}%)</button>`;
@@ -1062,7 +1096,7 @@ async function refreshDashboard(full = false) {
 
     const co = rep.compact_os || {};
     compactOsEnabled = Boolean(co.enabled);
-    document.getElementById('pilCompact').textContent = compactOsEnabled ? '已开启' : '未开启';
+    document.getElementById('pilCompact').textContent = compactOsEnabled ? tr('已开启') : tr('未开启');
 
     document.getElementById('reservedBody').innerHTML = (rep.reserved_files || []).map(r =>
       `<tr><td class="mono">${esc(r.path)}</td><td class="num">${esc(r.size_str)}</td><td><span class="pill ${r.exists ? 'pill-cyan' : 'pill-green'}">${r.exists ? '已启用' : '未启用'}</span></td></tr>`

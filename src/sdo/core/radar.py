@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 from ..config import is_whitelisted, load_whitelist
+from .external_engines import everything_large_files
 from .fast_scan import scan_large_files_everything, scan_large_files_parallel
 from .recycler import safe_recycle
 from .system import (
@@ -53,7 +54,11 @@ def scan_radar(
     started = time.perf_counter()
     target_drives = drives or get_fixed_drives()
 
-    result = scan_large_files_everything(target_drives, min_size_mb, top_n)
+    # Preferred: JSON-parsed Everything engine (stable typed size/path fields).
+    result = everything_large_files(target_drives, int(min_size_mb * 1024 * 1024), top_n)
+    if result is None:
+        # Legacy text-parser Everything path, then pure-Python fallback.
+        result = scan_large_files_everything(target_drives, min_size_mb, top_n)
     if result is None:
         result = scan_large_files_parallel(
             drives=target_drives,

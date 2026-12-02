@@ -2,6 +2,16 @@
 
 Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
+## Current Status (verify before trusting a download)
+
+Signing is **conditional** on two repository configuration values being set:
+`secrets.SIGNPATH_API_TOKEN` and `vars.SIGNPATH_ORGANIZATION_ID`.
+
+- **Configured**: the release workflow submits both EXEs to SignPath and the packaging step fails hard if either binary is not `Valid` (Authenticode).
+- **Not configured (default)**: binaries ship **unsigned**. The workflow logs an `UNSIGNED` warning but still publishes, so always check `Get-AuthenticodeSignature` before running a downloaded EXE. Unsigned builds will typically trigger a Windows SmartScreen warning on first launch.
+
+Do not treat the mention of SignPath in documentation as a claim that a specific release is signed. Check the actual binary.
+
 ## Project Information
 - **Project Name**: Smart Disk Organizer (`sdo`)
 - **Repository**: https://github.com/DewellNaa/smart-disk-organizer

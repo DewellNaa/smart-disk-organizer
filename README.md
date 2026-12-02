@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.2
+# Smart Disk Organizer (`sdo`) v2.3.0
 
 <div align="center">
 
@@ -135,14 +135,18 @@ Or drop `SKILL.md` into your agent's skills directory. All commands expose clean
 
 ## Desktop GUI (`v2.3.0`)
 
-Launch the standalone dark-first interactive Sunburst desktop GUI (`sdo gui`) or download the portable `SmartDiskOrganizer-v2.3.0-win64.zip` from [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases):
+Launch the standalone dark-first interactive Sunburst desktop GUI (`sdo gui`) or download a portable build from [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases):
+
+- **`SmartDiskOrganizer-v2.3.0-win64.zip`** (~9 MB): light build. Auto-detects locally installed Everything / Czkawka; falls back to built-in scanners.
+- **`SmartDiskOrganizer-v2.3.0-turbo-win64.zip`** (~27 MB): turbo build. Bundles **Czkawka CLI (Rust, MIT)** for out-of-the-box multi-threaded duplicate scanning; Everything MFT acceleration (`es.exe`) is auto-detected when Everything Desktop is installed and running (falling back to built-in parallel `os.scandir` otherwise).
+
+Run `sdo engines` to see which engines are active. Functionality is identical; only scan speed differs.
 
 ![Smart Disk Organizer Sunburst GUI](assets/preview-sunburst.png)
 
-## Code Signing Policy
+## Code Signing & Privacy
 
-Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).  
-See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) and [PRIVACY.md](PRIVACY.md) for build provenance, signing scope, and zero-telemetry guarantees.
+The release pipeline is wired for free code signing via [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Signing activates automatically **only when the repository owner configures the SignPath secrets/variables**. Until then, released binaries are **unsigned** — verify the `SignerCertificate` field before trusting them, and expect a SmartScreen warning on first run. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for the exact current status, build provenance, and signing scope. [PRIVACY.md](PRIVACY.md) documents zero-telemetry guarantees.
 
 ## License
 

@@ -1,7 +1,7 @@
 ---
 name: smart-disk-organizer
 description: Developer-first Windows disk architecture optimizer and PARA drive organizer. Diagnoses C: drive bloat (hiberfil/pagefile/WinSxS/CompactOS/VHDX/Chrome AI models), cleans dev caches (uv/npm/pip/Playwright/Edge), purges dormant project build artifacts (node_modules/.venv/target), compresses folders via NTFS LZX, hunts leftover installers and exact duplicates, relocates bloated AppData with NTFS Junction preservation, and organizes drives with atomic JSON rollback ledgers.
-version: 2.0.0
+version: 2.3.0
 license: MIT
 ---
 

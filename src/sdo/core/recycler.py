@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Dict, Any
 
+from .safety import guard_target
 from .system import append_history, format_size, get_dir_size, has_denied_descendant, run_cmd
 
 FO_DELETE = 3
@@ -73,6 +74,10 @@ def safe_recycle(
     abs_path = os.path.abspath(str(target_path))
     if not os.path.exists(abs_path):
         return {"ok": False, "path": abs_path, "error": "Target does not exist"}
+
+    allowed, reason = guard_target(abs_path, action="recycle")
+    if not allowed:
+        return {"ok": False, "path": abs_path, "error": reason}
 
     is_dir = os.path.isdir(abs_path)
     if is_dir:

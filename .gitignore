@@ -8,10 +8,8 @@ __pycache__/
 build/
 develop-eggs/
 dist/
-dist_onedir/
-dist_signed_*/
-SmartDiskOrganizer.spec
-uv.lock
+dist_*/
+engines_download/
 downloads/
 eggs/
 .eggs/
@@ -19,8 +17,6 @@ lib/
 lib64/
 parts/
 sdist/
-dist_onedir/
-dist_signed_*/
 SmartDiskOrganizer.spec
 uv.lock
 var/

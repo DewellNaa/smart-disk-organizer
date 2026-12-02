@@ -1,0 +1,146 @@
+"""Safety-guard and audit-contract tests (v2.3 hardening)."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from sdo.cli import main as cli_main  # noqa: E402
+from sdo.config import add_to_whitelist, remove_from_whitelist  # noqa: E402
+from sdo.core.recycler import safe_recycle  # noqa: E402
+from sdo.core.safety import guard_target, is_filesystem_root  # noqa: E402
+from sdo.core.system import append_history, read_history  # noqa: E402
+
+
+class TestSafetyGuards(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self._old_home = os.environ.get("SDO_HOME")
+        os.environ["SDO_HOME"] = str(self.tmp / "sdo_home")
+        self.home = Path(os.environ["SDO_HOME"])
+
+    def tearDown(self) -> None:
+        if self._old_home is None:
+            os.environ.pop("SDO_HOME", None)
+        else:
+            os.environ["SDO_HOME"] = self._old_home
+        self._tmp.cleanup()
+
+    def test_filesystem_root_never_allowed(self) -> None:
+        root = os.path.abspath(os.sep)
+        self.assertTrue(is_filesystem_root(root))
+        allowed, reason = guard_target(root)
+        self.assertFalse(allowed)
+        self.assertIn("root", reason.lower())
+        # safe_recycle itself must refuse the root, even in dry-run.
+        res = safe_recycle(root, dry_run=True)
+        self.assertFalse(res["ok"])
+        self.assertIn("root", res["error"].lower())
+
+    def test_sdo_home_is_protected(self) -> None:
+        allowed, reason = guard_target(self.home)
+        self.assertFalse(allowed)
+        self.assertIn("home", reason.lower())
+        ledger = self.home / "ledgers"
+        self.assertFalse(guard_target(ledger)[0])
+
+    def test_whitelisted_path_is_blocked(self) -> None:
+        keep = self.tmp / "keep"
+        keep.mkdir()
+        add_to_whitelist(str(keep))
+        try:
+            allowed, reason = guard_target(keep / "file.txt")
+            self.assertFalse(allowed)
+            self.assertIn("whitelisted", reason.lower())
+            res = safe_recycle(keep / "file.txt", dry_run=True)
+            self.assertFalse(res["ok"])
+        finally:
+            remove_from_whitelist(str(keep))
+
+    def test_protected_system_directory_name(self) -> None:
+        windows = self.tmp / "Windows"
+        windows.mkdir()
+        allowed, reason = guard_target(windows)
+        self.assertFalse(allowed)
+        self.assertIn("protected", reason.lower())
+
+    def test_reparse_point_target_is_blocked(self) -> None:
+        link = self.tmp / "a_junction"
+        with patch("sdo.core.safety.is_junction_or_reparse", return_value=True):
+            allowed, reason = guard_target(link)
+        self.assertFalse(allowed)
+        self.assertIn("junction", reason.lower())
+
+    def test_normal_temp_directory_is_allowed(self) -> None:
+        target = self.tmp / "project" / "node_modules"
+        target.mkdir(parents=True)
+        allowed, reason = guard_target(target)
+        self.assertTrue(allowed, reason)
+
+    def test_safe_recycle_dry_run_does_not_delete(self) -> None:
+        target = self.tmp / "dummy.bin"
+        target.write_bytes(b"data")
+        res = safe_recycle(target, dry_run=True, write_memo=False)
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["dry_run"])
+        self.assertTrue(target.exists())
+        self.assertEqual(res["size_bytes"], 4)
+
+    def test_safe_recycle_refuses_before_size_scan(self) -> None:
+        target = self.tmp / "anything"
+        target.write_text("x", encoding="utf-8")
+        with patch("sdo.core.recycler.guard_target", return_value=(False, "Blocked: test")):
+            res = safe_recycle(target, dry_run=True)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["error"], "Blocked: test")
+        self.assertTrue(target.exists())
+
+
+class TestAuditContract(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_home = os.environ.get("SDO_HOME")
+        os.environ["SDO_HOME"] = str(Path(self._tmp.name) / "sdo_home")
+
+    def tearDown(self) -> None:
+        if self._old_home is None:
+            os.environ.pop("SDO_HOME", None)
+        else:
+            os.environ["SDO_HOME"] = self._old_home
+        self._tmp.cleanup()
+
+    def test_history_entries_are_json_and_bounded(self) -> None:
+        for i in range(5):
+            append_history("evt", f"event-{i}", {"n": i})
+        entries = read_history(limit=2)
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(entries[-1]["summary"], "event-4")
+        self.assertEqual(entries[-1]["data"]["n"], 4)
+        self.assertTrue(all("timestamp" in e for e in entries))
+
+    def test_json_cli_commands_emit_valid_json(self) -> None:
+        from io import StringIO
+
+        for argv in (["whitelist", "list", "--json"], ["history", "--json"], ["diagnose", "--json"]):
+            buf = StringIO()
+            with patch("sys.stdout", buf):
+                rc = cli_main(argv)
+            self.assertEqual(rc, 0, argv)
+            text = buf.getvalue()
+            self.assertTrue(text.strip(), argv)
+            # CLI emits pretty-printed JSON (indent=2), possibly with a trailing
+            # newline. Parse it as a whole document.
+            json.loads(text)
+
+
+if __name__ == "__main__":
+    unittest.main()

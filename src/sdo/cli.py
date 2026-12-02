@@ -19,6 +19,7 @@ from .core.cleaner import (
 from .core.compress import compress_folder, query_compactos, set_compactos
 from .core.dedupe import find_duplicates
 from .core.diagnose import diagnose, print_diagnose_report
+from .core.external_engines import engines_status
 from .core.organizer import analyze_drive, organize_drive, rollback_ledger
 from .core.purge import purge_artifacts
 from .core.radar import scan_installers, scan_radar
@@ -98,6 +99,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     # diagnose
+    p_eng = sub.add_parser("engines", help="Show which external scan engines are detected (Everything / Czkawka)")
+    p_eng.add_argument("--json", action="store_true", help="Output structured JSON")
+
     p_diag = sub.add_parser("diagnose", help="Diagnose drives, reserved files, CompactOS, WinSxS, and AI caches")
     p_diag.add_argument("--full", action="store_true", help="Include deep WinSxS/VHDX/Chrome AI/partition topology")
     p_diag.add_argument("--json", action="store_true", help="Output structured JSON")
@@ -243,6 +247,19 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if not args.command:
         return _interactive_menu()
+
+    if args.command == "engines":
+        rep = engines_status()
+        if args.json:
+            _emit_json(rep)
+        else:
+            print("Scan engines:")
+            for key, info in rep.items():
+                mark = "OK" if info["available"] else "fallback"
+                print(f"  [{mark:8}] {key:10} -> {info['engine']}")
+                if info["path"]:
+                    print(f"             {info['path']}")
+        return 0
 
     if args.command == "diagnose":
         rep = diagnose(full=args.full)

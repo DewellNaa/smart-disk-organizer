@@ -365,6 +365,11 @@ def _make_handler(state: _AppState):
                     self._send_json(read_history(limit=50))
                     return
 
+                if path == "/api/engines":
+                    from .core.external_engines import engines_status
+                    self._send_json(engines_status())
+                    return
+
                 self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
             except Exception as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
