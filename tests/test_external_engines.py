@@ -185,7 +185,9 @@ class TestCzkawkaAdapter(unittest.TestCase):
              patch.object(sys, "_MEIPASS", str(internal_dir), create=True), \
              patch.object(eng.shutil, "which", return_value=None):
             found = eng.find_czkawka_cli()
-        self.assertEqual(found, str(cz_file))
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(Path(found).resolve(), cz_file.resolve())
 
 
 class TestEverythingAdapter(unittest.TestCase):
