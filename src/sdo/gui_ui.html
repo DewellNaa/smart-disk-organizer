@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="sdo-token" content="__SDO_SESSION_TOKEN__" />
 <title>Smart Disk Organizer · 智能磁盘星图</title>
 <style>
   :root {
@@ -444,7 +445,7 @@
       </div>
       <div>
         <div class="brand-title">智能磁盘星图</div>
-        <div class="brand-sub" id="versionTag">v2.3.1</div>
+        <div class="brand-sub" id="versionTag">v2.3.2</div>
       </div>
     </div>
 
@@ -796,8 +797,9 @@ function openModal(title, msg, onConfirm) {
 function closeModal() { document.getElementById('modalMask').classList.remove('show'); modalAction = null; }
 document.getElementById('modalConfirmBtn').addEventListener('click', async () => { const fn = modalAction; closeModal(); if (fn) await fn(); });
 
+const SDO_TOKEN = (document.querySelector('meta[name="sdo-token"]')?.content || '').trim();
 async function api(path, body = null) {
-  const opts = body ? { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) } : {};
+  const opts = body ? { method: 'POST', headers: {'Content-Type': 'application/json', 'X-SDO-Token': SDO_TOKEN}, body: JSON.stringify(body) } : {};
   const res = await fetch(path, opts); const data = await res.json();
   if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
   return data;
@@ -1172,7 +1174,7 @@ async function scanRadar() {
   try {
     const minMb = Number(document.getElementById('radarMinMb').value) || 300;
     const res = await api('/api/radar', { drives: document.getElementById('radarDrives').value.trim(), min_size_mb: minMb, top_n: 40 });
-    const eng = res.engine === 'everything_mft' ? 'Everything MFT' : '多线程引擎';
+    const eng = String(res.engine || '').startsWith('everything') ? 'Everything MFT' : '多线程引擎';
     document.getElementById('radarSummary').innerHTML = `<span class="pill pill-green" style="margin-right:8px;">${eng} · ${res.elapsed_sec ?? 0}s</span>展示最大的 ${res.count} 个文件（>= ${minMb} MB）`;
     document.getElementById('radarBody').innerHTML = (res.items || []).length ? res.items.map(r => `<tr><td class="num">${esc(r.size_str)}</td><td><span class="pill pill-cyan">${esc(r.category)}</span></td><td class="mono">${esc(r.path)}</td><td style="white-space:nowrap;"><button class="btn btn-sm" onclick='revealPath(${JSON.stringify(r.path)})'>位置</button> <button class="btn btn-sm btn-soft-danger" onclick='recycleSingle(${JSON.stringify(r.path)}, scanRadar)'>移入回收站</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">未找到大文件</td></tr>';
     toast('大文件雷达扫描完成');
@@ -1274,7 +1276,7 @@ async function checkUpdates() {
 
 setInterval(() => { fetch('/api/ping').catch(() => {}); }, 2500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetch('/api/ping').catch(() => {}); });
-window.addEventListener('beforeunload', () => { try { navigator.sendBeacon('/api/shutdown'); } catch (e) {} });
+window.addEventListener('beforeunload', () => { try { navigator.sendBeacon('/api/shutdown?token=' + encodeURIComponent(SDO_TOKEN)); } catch (e) {} });
 
 if (currentLang === 'en') applyLang('en');
 loadInfo();

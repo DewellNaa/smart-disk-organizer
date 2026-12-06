@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from typing import Any, List, Optional
 
@@ -468,12 +469,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     if args.command == "radar":
-        drvs = [x.strip() for x in args.drives.split(",") if x.strip()] if args.drives else None
+        drvs = [x.strip() for x in re.split(r"[,;\s]+", args.drives.strip()) if x.strip()] if args.drives and args.drives.strip() else None
         res = scan_radar(drives=drvs, min_size_mb=args.min_size_mb, top_n=args.top)
         if args.json:
             _emit_json(res)
         else:
-            print(f"Large File Radar (scanned {res['scanned_files']} files, top {res['count']} >= {args.min_size_mb}MB):")
+            print(f"Large File Radar (scanned {res.get('scanned_files', res['count'])} files, top {res['count']} >= {args.min_size_mb}MB):")
             max_sz = max((r["size_bytes"] for r in res["items"]), default=1)
             for r in res["items"]:
                 bar = render_bar(r["size_bytes"] / max(max_sz, 1), width=12)

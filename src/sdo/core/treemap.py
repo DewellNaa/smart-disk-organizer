@@ -26,6 +26,9 @@ from .system import (
 )
 
 
+MAX_TREEMAP_REPORTS = 10
+
+
 def _scan_subtree(
     path: str,
     depth: int,
@@ -544,6 +547,11 @@ def generate_treemap_html(
         out_dir = get_sdo_home() / "reports"
         out_dir.mkdir(parents=True, exist_ok=True)
         out_file = out_dir / f"treemap_{ts}.html"
+        if out_file.exists():
+            seq = 1
+            while (out_dir / f"treemap_{ts}_{seq}.html").exists():
+                seq += 1
+            out_file = out_dir / f"treemap_{ts}_{seq}.html"
     else:
         out_file = Path(output_path).resolve()
         out_file.parent.mkdir(parents=True, exist_ok=True)
@@ -555,6 +563,15 @@ def generate_treemap_html(
         .replace("__REPORT_JSON__", safe_json)
     )
     out_file.write_text(page, encoding="utf-8")
+
+    if output_path is None:
+        reports = sorted(
+            out_dir.glob("treemap_*.html"),
+            key=lambda p: (p.stat().st_mtime, p.name),
+            reverse=True,
+        )
+        for stale in reports[MAX_TREEMAP_REPORTS:]:
+            stale.unlink(missing_ok=True)
 
     if open_browser:
         try:

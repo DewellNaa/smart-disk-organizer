@@ -253,6 +253,42 @@ class TestEverythingAdapter(unittest.TestCase):
                 res = radar.scan_radar(drives=["Z:\\not_a_drive"], min_size_mb=999999, top_n=1)
         self.assertEqual(res["engine"], "parallel_scandir")
 
+    def test_bare_and_colon_drives_normalize_to_drive_roots(self) -> None:
+        calls = []
+
+        def fake_run_cmd(cmd, timeout=None):
+            calls.append(cmd)
+            return json.dumps([{"filename": "C:\\big.bin", "size": 2048}]), "", 0
+
+        for drives in (["C", "D"], ["C:", "D:"]):
+            calls.clear()
+            with patch.object(eng, "find_everything_cli", return_value="fake_es.exe"), \
+                 patch.object(eng, "run_cmd", side_effect=fake_run_cmd):
+                res = eng.everything_large_files(drives, 512, top_n=5)
+            self.assertIsNotNone(res)
+            assert res is not None
+            self.assertIn("scanned_files", res)
+            self.assertEqual(calls[0][calls[0].index("-path") + 1], "C:\\")
+            self.assertEqual(calls[1][calls[1].index("-path") + 1], "D:\\")
+
+
+class TestTreemapRetention(unittest.TestCase):
+    def test_auto_saved_reports_capped_at_max(self) -> None:
+        from sdo.core import treemap
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            sample = root / "sample"
+            sample.mkdir()
+            (sample / "data.bin").write_bytes(b"a" * 2048)
+            sdo_home = root / "sdo_home"
+            with patch.dict(os.environ, {"SDO_HOME": str(sdo_home)}):
+                for _ in range(treemap.MAX_TREEMAP_REPORTS + 2):
+                    res = treemap.generate_treemap_html(sample, open_browser=False)
+                    self.assertTrue(res["ok"])
+            reports = list((sdo_home / "reports").glob("treemap_*.html"))
+            self.assertEqual(len(reports), treemap.MAX_TREEMAP_REPORTS)
+
 
 class TestFallback(unittest.TestCase):
     def test_dedupe_falls_back_when_czkawka_absent(self) -> None:

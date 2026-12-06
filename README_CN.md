@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.3.1
+# Smart Disk Organizer (`sdo`) v2.3.2
 
 <div align="center">
 
@@ -97,12 +97,12 @@ sdo history
 - **强制原生回收站**：删除动作一律调用 Win32 `SHFileOperationW` 送入系统回收站，绝不使用不可逆硬删除。
 - **物理空间对账 + 事务账本**：每次执行自动对比清理前后物理空闲空间并写入 `~/.smart-disk-organizer/history.jsonl`。
 
-## 桌面可视化版（`v2.3.1`）
+## 桌面可视化版（`v2.3.2`）
 
 支持零依赖深空暗黑交互式旭日星图桌面界面（命令 `sdo gui`，或直接从 [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases) 下载免安装绿色版双击即用）：
 
-- **`SmartDiskOrganizer-v2.3.1-win64.zip`**（约 9 MB）：轻量版。自动探测本机已安装的 Everything / Czkawka，没有则用内置扫描器。
-- **`SmartDiskOrganizer-v2.3.1-turbo-win64.zip`**（约 27 MB）：Turbo 版。内置 **Czkawka CLI（Rust, MIT）**，开箱即享多线程急速查重；若本机已安装并运行 Everything，会自动接入 MFT 极速大文件检索，未安装时自动回落至内置多线程 `os.scandir`。
+- **`SmartDiskOrganizer-v2.3.2-win64.zip`**（约 9 MB）：轻量版。自动探测本机已安装的 Everything / Czkawka，没有则用内置扫描器。
+- **`SmartDiskOrganizer-v2.3.2-turbo-win64.zip`**（约 27 MB）：Turbo 版。内置 **Czkawka CLI（Rust, MIT）**，开箱即享多线程急速查重；若本机已安装并运行 Everything，会自动接入 MFT 极速大文件检索，未安装时自动回落至内置多线程 `os.scandir`。
 
 用 `sdo engines` 查看当前实际启用的引擎。两者功能完全相同，差别只在扫描速度。
 

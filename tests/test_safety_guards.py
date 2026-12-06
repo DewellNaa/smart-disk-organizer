@@ -142,5 +142,79 @@ class TestAuditContract(unittest.TestCase):
             json.loads(text)
 
 
+class TestGuiCsrfGuards(unittest.TestCase):
+    def setUp(self) -> None:
+        import threading
+        from http.server import ThreadingHTTPServer
+        from sdo.gui import _AppState, _make_handler
+
+        self.state = _AppState(auto_shutdown=False)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), _make_handler(self.state))
+        self.port = self.server.server_address[1]
+        self.state.port = self.port
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+    def _req(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None, host: str | None = None):
+        import http.client
+
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            conn.putrequest(method, path, skip_host=host is not None)
+            if host is not None:
+                conn.putheader("Host", host)
+            for k, v in (headers or {}).items():
+                conn.putheader(k, v)
+            if body is not None:
+                conn.putheader("Content-Length", str(len(body)))
+            conn.endheaders(body)
+            resp = conn.getresponse()
+            return resp.status, resp.read().decode("utf-8", "replace")
+        finally:
+            conn.close()
+
+    def test_index_injects_session_token(self) -> None:
+        status, html = self._req("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn(f'<meta name="sdo-token" content="{self.state.session_token}" />', html)
+        self.assertNotIn("__SDO_SESSION_TOKEN__", html)
+
+    def test_rejects_forged_host_header(self) -> None:
+        status, _ = self._req("GET", "/api/info", host="evil.example")
+        self.assertEqual(status, 403)
+
+    def test_post_requires_valid_token_and_origin(self) -> None:
+        payload = b'{"action":"list"}'
+        base_hdr = {"Content-Type": "application/json"}
+
+        st_missing, _ = self._req("POST", "/api/whitelist", payload, base_hdr)
+        self.assertEqual(st_missing, 403)
+
+        st_wrong, _ = self._req("POST", "/api/whitelist", payload, {**base_hdr, "X-SDO-Token": "wrong"})
+        self.assertEqual(st_wrong, 403)
+
+        st_origin, _ = self._req(
+            "POST", "/api/whitelist", payload,
+            {**base_hdr, "X-SDO-Token": self.state.session_token, "Origin": "https://evil.example"},
+        )
+        self.assertEqual(st_origin, 403)
+
+        st_ok, _ = self._req(
+            "POST", "/api/whitelist", payload,
+            {**base_hdr, "X-SDO-Token": self.state.session_token, "Origin": f"http://127.0.0.1:{self.port}"},
+        )
+        self.assertEqual(st_ok, 200)
+
+    def test_shutdown_accepts_query_token_for_beacon(self) -> None:
+        st, raw = self._req("POST", f"/api/shutdown?token={self.state.session_token}", b"")
+        self.assertEqual(st, 200)
+        self.assertIn('"ok": true', raw)
+
+
 if __name__ == "__main__":
     unittest.main()

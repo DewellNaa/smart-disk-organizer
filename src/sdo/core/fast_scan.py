@@ -62,11 +62,10 @@ def _normalize_drive(drive: str) -> Optional[str]:
     raw = str(drive).strip()
     if not raw:
         return None
+    if re.fullmatch(r"[A-Za-z]:?[\\/]*", raw):
+        return f"{raw[0].upper()}:\\"
     if os.path.isdir(raw):
-        return raw.rstrip("\\/")
-    letter = raw.rstrip("\\/").rstrip(":")
-    if len(letter) == 1 and letter.isalpha():
-        return letter.upper() + ":\\"
+        return os.path.abspath(raw).rstrip("\\/")
     return None
 
 
@@ -226,9 +225,10 @@ def scan_large_files_parallel(
     branches: List[str] = []
 
     for drive in target_drives:
-        root = drive if os.path.isdir(drive) else f"{str(drive).strip().upper().rstrip(':')}:\\"
-        if not os.path.isdir(root):
+        norm = _normalize_drive(drive)
+        if not norm or not os.path.isdir(norm):
             continue
+        root = norm
         try:
             with os.scandir(root) as entries:
                 for entry in entries:

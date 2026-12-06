@@ -208,7 +208,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--zip",
-        default=str(Path("D:/WorkBuddy-Data/workspace/smart-disk-organizer/SmartDiskOrganizer-v2.3.0-win64.zip")),
+        default=str(Path("D:/WorkBuddy-Data/workspace/smart-disk-organizer/SmartDiskOrganizer-v2.3.2-win64.zip")),
     )
     args = ap.parse_args()
 

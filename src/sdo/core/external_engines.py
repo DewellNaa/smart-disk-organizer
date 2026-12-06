@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -237,6 +238,16 @@ def czkawka_duplicates(
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _normalize_radar_scope(raw: str) -> Optional[str]:
+    """Normalize a drive letter or directory path for es.exe ``-path`` queries."""
+    s = str(raw).strip()
+    if not s:
+        return None
+    if re.fullmatch(r"[A-Za-z]:?[\\/]*", s):
+        return f"{s[0].upper()}:\\"
+    return os.path.abspath(s).rstrip("\\/")
+
+
 def everything_large_files(
     paths: List[str],
     min_size_bytes: int,
@@ -249,7 +260,23 @@ def everything_large_files(
         return None
     started = time.perf_counter()
     # Multiple -path switches intersect in es.exe; query each scope separately.
-    scopes: List[Optional[str]] = [os.path.abspath(str(p)) for p in paths] if paths else [None]
+    if paths:
+        norm = [p for p in (_normalize_radar_scope(x) for x in paths) if p]
+        if not norm:
+            return {
+                "ok": True,
+                "engine": "everything",
+                "engine_detail": "Everything MFT index (es.exe, JSON)",
+                "elapsed_sec": 0.0,
+                "scanned_files": 0,
+                "count": 0,
+                "total_bytes": 0,
+                "total_str": format_size(0),
+                "items": [],
+            }
+        scopes: List[Optional[str]] = norm
+    else:
+        scopes = [None]
     size_query = f"size:>{min_size_bytes}"
     items: List[Dict[str, Any]] = []
     succeeded_scopes = 0
@@ -300,6 +327,7 @@ def everything_large_files(
             "engine": "everything",
             "engine_detail": "Everything MFT index (es.exe, JSON)",
             "elapsed_sec": round(time.perf_counter() - started, 3),
+            "scanned_files": len(items),
             "count": len(ranked),
             "total_bytes": total_bytes,
             "total_str": format_size(total_bytes),

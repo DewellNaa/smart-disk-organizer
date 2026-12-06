@@ -1,4 +1,4 @@
-# Smart Disk Organizer (`sdo`) v2.3.1
+# Smart Disk Organizer (`sdo`) v2.3.2
 
 <div align="center">
 
@@ -133,12 +133,12 @@ Or drop `SKILL.md` into your agent's skills directory. All commands expose clean
 2. **Native Recycle Bin Only**: Deletions route through Win32 `SHFileOperationW` (`FOF_ALLOWUNDO`), never permanent `rm -rf`.
 3. **Atomic Reconciliation & Audit History**: Every execution logs before/after free space and rollback ledgers in `~/.smart-disk-organizer/`.
 
-## Desktop GUI (`v2.3.1`)
+## Desktop GUI (`v2.3.2`)
 
 Launch the standalone dark-first interactive Sunburst desktop GUI (`sdo gui`) or download a portable build from [GitHub Releases](https://github.com/DewellNaa/smart-disk-organizer/releases):
 
-- **`SmartDiskOrganizer-v2.3.1-win64.zip`** (~9 MB): light build. Auto-detects locally installed Everything / Czkawka; falls back to built-in scanners.
-- **`SmartDiskOrganizer-v2.3.1-turbo-win64.zip`** (~27 MB): turbo build. Bundles **Czkawka CLI (Rust, MIT)** for out-of-the-box multi-threaded duplicate scanning; Everything MFT acceleration (`es.exe`) is auto-detected when Everything Desktop is installed and running (falling back to built-in parallel `os.scandir` otherwise).
+- **`SmartDiskOrganizer-v2.3.2-win64.zip`** (~9 MB): light build. Auto-detects locally installed Everything / Czkawka; falls back to built-in scanners.
+- **`SmartDiskOrganizer-v2.3.2-turbo-win64.zip`** (~27 MB): turbo build. Bundles **Czkawka CLI (Rust, MIT)** for out-of-the-box multi-threaded duplicate scanning; Everything MFT acceleration (`es.exe`) is auto-detected when Everything Desktop is installed and running (falling back to built-in parallel `os.scandir` otherwise).
 
 Run `sdo engines` to see which engines are active. Functionality is identical; only scan speed differs.
 

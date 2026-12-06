@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import ctypes
 import datetime
+import hmac
 import json
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -249,7 +252,10 @@ def _launch_desktop_window(url: str) -> None:
 
 class _AppState:
     def __init__(self, auto_shutdown: bool = True) -> None:
-        self.ui_html: bytes = _load_ui_html()
+        self.session_token: str = secrets.token_urlsafe(32)
+        self.ui_html: bytes = _load_ui_html().replace(
+            b"__SDO_SESSION_TOKEN__", self.session_token.encode("ascii")
+        )
         self.auto_shutdown = auto_shutdown
         self.seen_client = False
         self.last_ping = time.monotonic()
@@ -257,6 +263,7 @@ class _AppState:
         self.active_requests = 0
         self._lock = threading.Lock()
         self.server: Optional[ThreadingHTTPServer] = None
+        self.port: int = 0
 
     def begin_request(self) -> None:
         with self._lock:
@@ -301,8 +308,41 @@ def _make_handler(state: _AppState):
             raw = self.rfile.read(length)
             return json.loads(raw.decode("utf-8"))
 
+        def _is_allowed_host(self) -> bool:
+            host = (self.headers.get("Host") or "").strip().lower()
+            if not host:
+                return True
+            if host.startswith("["):
+                hostname, _, rest = host[1:].partition("]")
+                port = rest[1:] if rest.startswith(":") else ""
+            else:
+                hostname, _, port = host.partition(":")
+            if hostname not in {"127.0.0.1", "localhost", "::1"}:
+                return False
+            if state.port > 0 and port and port != str(state.port):
+                return False
+            return True
+
+        def _check_post_auth(self, parsed: urllib.parse.ParseResult) -> Optional[str]:
+            origin = (self.headers.get("Origin") or "").strip()
+            if origin:
+                p = urllib.parse.urlparse(origin)
+                if (p.hostname or "").lower() not in {"127.0.0.1", "localhost", "::1"}:
+                    return "Cross-origin request blocked"
+                if state.port > 0 and p.port != state.port:
+                    return "Cross-origin request blocked"
+            provided = (self.headers.get("X-SDO-Token") or "").strip()
+            if not provided:
+                provided = urllib.parse.parse_qs(parsed.query).get("token", [""])[0].strip()
+            if not provided or not hmac.compare_digest(provided, state.session_token):
+                return "Invalid or missing session token"
+            return None
+
         def do_GET(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
+            if not self._is_allowed_host():
+                self._send_json({"error": "Forbidden host"}, status=HTTPStatus.FORBIDDEN)
+                return
             path = parsed.path
             qs = urllib.parse.parse_qs(parsed.query)
             state.begin_request()
@@ -378,6 +418,13 @@ def _make_handler(state: _AppState):
 
         def do_POST(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
+            if not self._is_allowed_host():
+                self._send_json({"error": "Forbidden host"}, status=HTTPStatus.FORBIDDEN)
+                return
+            auth_err = self._check_post_auth(parsed)
+            if auth_err:
+                self._send_json({"error": auth_err}, status=HTTPStatus.FORBIDDEN)
+                return
             path = parsed.path
             state.begin_request()
             try:
@@ -419,7 +466,11 @@ def _make_handler(state: _AppState):
                     return
 
                 if path == "/api/installers":
+                    raw_paths = body.get("paths") or ([body["path"]] if body.get("path") else None)
+                    if isinstance(raw_paths, str):
+                        raw_paths = [raw_paths]
                     res = scan_installers(
+                        paths=raw_paths,
                         min_size_mb=float(body.get("min_size_mb", 5.0)),
                         execute=bool(body.get("execute", False)),
                     )
@@ -428,7 +479,7 @@ def _make_handler(state: _AppState):
 
                 if path == "/api/radar":
                     drives_raw = str(body.get("drives", "") or "").strip()
-                    drvs = [x.strip() for x in drives_raw.split(",") if x.strip()] if drives_raw else None
+                    drvs = [x.strip() for x in re.split(r"[,;\s]+", drives_raw) if x.strip()] if drives_raw else None
                     res = scan_radar(
                         drives=drvs,
                         min_size_mb=float(body.get("min_size_mb", 300.0)),
@@ -527,9 +578,10 @@ def launch_gui(port: int = 0, open_window: bool = True, auto_shutdown: bool = Tr
     server = ThreadingHTTPServer(("127.0.0.1", port), _make_handler(state))
     state.server = server
     actual_port = server.server_address[1]
+    state.port = actual_port
     url = f"http://127.0.0.1:{actual_port}/"
 
-    if open_window:
+    if open_window and os.environ.get("SDO_NO_BROWSER") != "1":
         threading.Timer(0.25, lambda: _launch_desktop_window(url)).start()
 
     if auto_shutdown:
