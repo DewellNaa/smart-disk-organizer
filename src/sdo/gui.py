@@ -308,6 +308,14 @@ def _make_handler(state: _AppState):
             raw = self.rfile.read(length)
             return json.loads(raw.decode("utf-8"))
 
+        def _drain_body(self, limit: int = 65536) -> None:
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                if 0 < length <= limit:
+                    self.rfile.read(length)
+            except Exception:
+                pass
+
         def _is_allowed_host(self) -> bool:
             host = (self.headers.get("Host") or "").strip().lower()
             if not host:
@@ -419,10 +427,12 @@ def _make_handler(state: _AppState):
         def do_POST(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
             if not self._is_allowed_host():
+                self._drain_body()
                 self._send_json({"error": "Forbidden host"}, status=HTTPStatus.FORBIDDEN)
                 return
             auth_err = self._check_post_auth(parsed)
             if auth_err:
+                self._drain_body()
                 self._send_json({"error": auth_err}, status=HTTPStatus.FORBIDDEN)
                 return
             path = parsed.path

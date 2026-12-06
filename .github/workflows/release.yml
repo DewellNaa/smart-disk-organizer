@@ -180,6 +180,30 @@ jobs:
           $hTurbo = (Get-FileHash "dist\$env:TURBO_ZIP_NAME" -Algorithm SHA256).Hash.ToLower()
           Add-Content -Path "dist\SHA256SUMS.txt" -Value "$hTurbo  $env:TURBO_ZIP_NAME"
 
+      - name: Clean-environment EXE smoke test (Turbo ZIP)
+        shell: pwsh
+        run: |
+          python tools/ci_smoke_exe.py "dist\$env:TURBO_ZIP_NAME"
+
+      - name: Windows Defender offline scan
+        shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          if (-not (Test-Path $mp)) {
+            Write-Warning "MpCmdRun.exe not found on runner; skipping Defender scan."
+            exit 0
+          }
+          foreach ($target in @("dist\SmartDiskOrganizer.exe", "dist\$env:ZIP_NAME", "dist\$env:TURBO_ZIP_NAME")) {
+            $full = (Resolve-Path $target).Path
+            Write-Host "Scanning $full ..."
+            & $mp -Scan -ScanType 3 -File $full -DisableRemediation
+            if ($LASTEXITCODE -eq 2) {
+              Write-Error "Windows Defender detected a threat in $full (exit code 2)."
+              exit 2
+            }
+            Write-Host "Defender scan completed for $target (exit code $LASTEXITCODE)."
+          }
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
