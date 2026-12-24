@@ -95,6 +95,10 @@ sdo installers --min-size-mb 10
 sdo radar --drives C,D --min-size-mb 500
 sdo dedupe D:\Downloads --min-size-mb 10
 
+# Read-only perceptual similar image/video finder (Czkawka-backed, never deletes, offline side-by-side HTML preview)
+sdo similar D:\Downloads --open
+sdo similar D:\Videos --kind video --tolerance 10 --open
+
 # 9. Discover & compact WSL2 / Docker VHDX virtual disks (dry-run by default)
 sdo compact-vhdx
 sdo compact-vhdx "C:\Users\You\AppData\Local\Docker\wsl\disk\docker_data.vhdx" --execute

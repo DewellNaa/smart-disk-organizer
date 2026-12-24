@@ -47,4 +47,7 @@ sdo compress D:\Archive --algo lzx --json
 sdo compact-vhdx --json
 sdo installers --min-size-mb 10 --json
 sdo dedupe D:\Downloads --min-size-mb 10 --json
+# Strictly read-only perceptual media similarity review (no --execute / delete flags)
+sdo similar D:\Downloads --kind image --max-diff 5 --html --json
+sdo similar D:\Videos --kind video --tolerance 10 --html --json
 ```
