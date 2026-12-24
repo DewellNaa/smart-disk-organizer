@@ -27,6 +27,14 @@ class TestEngineDiscovery(unittest.TestCase):
             self.assertIsInstance(info["available"], bool)
             self.assertIsInstance(info["engine"], str)
 
+    def test_everything_status_reports_ipc_offline(self) -> None:
+        with patch.object(eng, "find_everything_cli", return_value="fake_es.exe"), \
+             patch.object(eng, "run_cmd", return_value=("", "Error 8: Everything IPC not found.", 8)):
+            status = eng.engines_status()
+        self.assertFalse(status["everything"]["available"])
+        self.assertFalse(status["everything"]["ipc_ok"])
+        self.assertIn("IPC offline", status["everything"]["engine"])
+
     def test_no_czkawka_returns_none(self) -> None:
         with patch.object(eng, "find_czkawka_cli", return_value=None):
             self.assertIsNone(eng.czkawka_duplicates("C:\\", 1024))

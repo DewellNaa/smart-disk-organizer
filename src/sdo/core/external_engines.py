@@ -94,14 +94,21 @@ def find_everything_cli() -> Optional[str]:
 # --- Czkawka (czkawka_cli.exe) -------------------------------------------
 
 def find_czkawka_cli() -> Optional[str]:
-    """Locate czkawka_cli.exe via bundled dir, PATH, or common paths."""
+    """Locate czkawka_cli.exe via bundled dir, PATH, or common paths (incl. WinGet)."""
+    extra: List[Path] = [
+        Path(r"C:\Program Files\Czkawka\czkawka_cli.exe"),
+        Path(os.path.expanduser(r"~\scoop\apps\czkawka\current\czkawka_cli.exe")),
+    ]
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        wg_root = Path(local_app_data) / "Microsoft" / "WinGet" / "Packages"
+        if wg_root.is_dir():
+            extra.extend(sorted(wg_root.glob("qarmin.czkawka.cli_*/windows_czkawka_cli.exe")))
+            extra.extend(sorted(wg_root.glob("qarmin.czkawka.cli_*/czkawka_cli.exe")))
     return _find_cli(
         "czkawka_cli.exe",
-        ("czkawka_cli", "czkawka"),
-        (
-            Path(r"C:\Program Files\Czkawka\czkawka_cli.exe"),
-            Path(os.path.expanduser(r"~\scoop\apps\czkawka\current\czkawka_cli.exe")),
-        ),
+        ("czkawka_cli", "czkawka", "windows_czkawka_cli"),
+        tuple(extra),
     )
 
 
@@ -111,12 +118,36 @@ def _no_window_kwargs() -> Dict[str, Any]:
     return {}
 
 
+def probe_everything_ipc(exe: Optional[str] = None, timeout: int = 3) -> bool:
+    """Return True if es.exe can reach a running Everything IPC instance."""
+    target = exe or find_everything_cli()
+    if not target:
+        return False
+    try:
+        _, _, rc = run_cmd([target, "-get-result-count"], timeout=timeout)
+        return rc == 0
+    except Exception:
+        return False
+
+
 def engines_status() -> Dict[str, Any]:
     """Report which external engines are available, for CLI and GUI display."""
     es = find_everything_cli()
+    es_ipc = probe_everything_ipc(es) if es else False
     cz = find_czkawka_cli()
+    if es and es_ipc:
+        es_label = "Everything (es.exe)"
+    elif es:
+        es_label = "Everything (es.exe, IPC offline -> fallback scandir)"
+    else:
+        es_label = "built-in scandir"
     return {
-        "everything": {"available": bool(es), "path": es, "engine": "Everything (es.exe)" if es else "built-in scandir"},
+        "everything": {
+            "available": bool(es and es_ipc),
+            "ipc_ok": es_ipc,
+            "path": es,
+            "engine": es_label,
+        },
         "czkawka": {"available": bool(cz), "path": cz, "engine": "Czkawka (Rust)" if cz else "built-in Python"},
     }
 
