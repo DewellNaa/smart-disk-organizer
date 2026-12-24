@@ -316,5 +316,83 @@ class TestFallback(unittest.TestCase):
             self.assertEqual(res["engine"], "parallel_scandir")
 
 
+class TestSimilarMedia(unittest.TestCase):
+    def test_image_scan_is_read_only_and_parses_groups(self) -> None:
+        import subprocess
+        from sdo.core import similar
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            p1 = root / "hero.png"
+            p2 = root / "hero_small.webp"
+            p1.write_bytes(b"a" * 2048)
+            p2.write_bytes(b"b" * 1024)
+            captured = {}
+            payload = [[
+                {"path": str(p1), "size": 2048, "width": 1600, "height": 1600, "similarity": "High"},
+                {"path": str(p2), "size": 1024, "width": 800, "height": 800, "similarity": "High"},
+            ]]
+
+            def fake_run(cmd, **kwargs):
+                captured["cmd"] = cmd
+                target = Path(cmd[cmd.index("-C") + 1])
+                target.write_text(json.dumps(payload), encoding="utf-8")
+
+                class P:
+                    returncode = 0
+                    stdout = ""
+                    stderr = ""
+                return P()
+
+            out_html = root / "report.html"
+            with patch.object(eng, "find_czkawka_cli", return_value="fake_czkawka.exe"), \
+                 patch.object(similar, "find_czkawka_cli", return_value="fake_czkawka.exe"), \
+                 patch.object(subprocess, "run", side_effect=fake_run):
+                res = similar.find_similar_media(root, kind="image", html_report=True, out_path=out_html)
+
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["read_only"])
+            self.assertEqual(res["group_count"], 1)
+            self.assertEqual(res["groups"][0]["reclaimable_bytes"], 1024)
+            self.assertEqual(captured["cmd"][captured["cmd"].index("-D") + 1], "NONE")
+            self.assertTrue(out_html.exists())
+            html_text = out_html.read_text(encoding="utf-8")
+            self.assertIn("1600x1600", html_text)
+            self.assertIn("WEBP", html_text)
+            self.assertIn("只读预览", html_text)
+
+    def test_video_scan_passes_tolerance_and_none_delete(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            captured = {}
+
+            def fake_run(cmd, **kwargs):
+                captured["cmd"] = cmd
+                target = Path(cmd[cmd.index("-C") + 1])
+                target.write_text("[]", encoding="utf-8")
+
+                class P:
+                    returncode = 0
+                    stdout = ""
+                    stderr = ""
+                return P()
+
+            with patch.object(eng, "find_czkawka_cli", return_value="fake_czkawka.exe"), \
+                 patch.object(subprocess, "run", side_effect=fake_run):
+                res = eng.czkawka_similar_media(root, kind="video", tolerance=12)
+
+            self.assertIsNotNone(res)
+            cmd = captured["cmd"]
+            self.assertEqual(cmd[1], "video")
+            self.assertEqual(cmd[cmd.index("-D") + 1], "NONE")
+            self.assertEqual(cmd[cmd.index("-t") + 1], "12")
+
+    def test_invalid_kind_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            eng.czkawka_similar_media("C:\\", kind="audio")
+
+
 if __name__ == "__main__":
     unittest.main()

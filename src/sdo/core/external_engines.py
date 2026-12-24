@@ -366,3 +366,165 @@ def everything_large_files(
         }
     except Exception:
         return None
+
+
+def _extract_similar_groups(raw: Any) -> List[List[Dict[str, Any]]]:
+    """Normalize Czkawka similar image/video JSON payloads to list-of-group-dicts."""
+    groups: List[List[Dict[str, Any]]] = []
+    if isinstance(raw, list):
+        for entry in raw:
+            if isinstance(entry, list):
+                items = [x for x in entry if isinstance(x, dict)]
+                if len(items) >= 2:
+                    groups.append(items)
+            elif isinstance(entry, dict):
+                # Some Czkawka versions wrap entries under a list field
+                for val in entry.values():
+                    if isinstance(val, list):
+                        items = [x for x in val if isinstance(x, dict)]
+                        if len(items) >= 2:
+                            groups.append(items)
+    elif isinstance(raw, dict):
+        for val in raw.values():
+            if not isinstance(val, list):
+                continue
+            if any(isinstance(b, list) for b in val):
+                for b in val:
+                    if isinstance(b, list):
+                        items = [x for x in b if isinstance(x, dict)]
+                        if len(items) >= 2:
+                            groups.append(items)
+            else:
+                items = [x for x in val if isinstance(x, dict)]
+                if len(items) >= 2:
+                    groups.append(items)
+    return groups
+
+
+def czkawka_similar_media(
+    root_path: str | Path,
+    kind: str = "image",
+    min_size_bytes: int = 16384,
+    max_difference: int = 5,
+    tolerance: int = 10,
+    max_groups: int = 50,
+    threads: int = 0,
+    timeout: int = 900,
+    whitelist: Optional[List[str]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Run Czkawka's perceptual similar image/video scanner (STRICTLY READ-ONLY).
+
+    Always passes ``-D NONE`` so no files are ever modified or deleted.
+    Returns ``None`` if Czkawka is unavailable or fails.
+    """
+    if kind not in ("image", "video"):
+        raise ValueError(f"Unsupported similar media kind: {kind!r} (expected 'image' or 'video')")
+    exe = find_czkawka_cli()
+    if not exe:
+        return None
+    abs_root = os.path.abspath(str(root_path))
+    if not os.path.isdir(abs_root):
+        return None
+
+    wl = load_whitelist() if whitelist is None else whitelist
+    excluded_names = {x.lower() for x in SYSTEM_EXCLUDED_DIRS} | {".git"}
+
+    def _is_excluded(file_path: str) -> bool:
+        if is_whitelisted(file_path, wl):
+            return True
+        try:
+            rel = os.path.relpath(os.path.abspath(file_path), abs_root)
+        except ValueError:
+            return False
+        if rel == ".." or rel.startswith(".." + os.sep):
+            return False
+        return any(part.lower() in excluded_names for part in rel.split(os.sep) if part and part != ".")
+
+    tmp = Path(tempfile.mkdtemp(prefix="sdo-czk-sim-"))
+    out = tmp / f"similar_{kind}.json"
+    cmd = [
+        exe,
+        kind,
+        "-d", abs_root,
+        "-m", str(max(1, int(min_size_bytes))),
+        "-C", str(out),
+        "-N", "-M", "-D", "NONE", "-W",
+        "-T", str(max(0, int(threads))),
+    ]
+    if kind == "image":
+        cmd.extend(["-s", str(max(0, min(40, int(max_difference))))])
+    else:
+        cmd.extend(["-t", str(max(0, min(20, int(tolerance))))])
+
+    started = time.perf_counter()
+    try:
+        subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **_no_window_kwargs())
+        if not out.exists():
+            return None
+        raw = json.loads(out.read_text(encoding="utf-8", errors="replace"))
+        raw_groups = _extract_similar_groups(raw)
+
+        groups: List[Dict[str, Any]] = []
+        for bucket in raw_groups:
+            seen_paths: set[str] = set()
+            entries: List[Dict[str, Any]] = []
+            for item in bucket:
+                fp = str(item.get("path") or "")
+                if not fp or fp in seen_paths or _is_excluded(fp):
+                    continue
+                seen_paths.add(fp)
+                size = int(item.get("size") or 0)
+                if size == 0 and os.path.isfile(fp):
+                    try:
+                        size = os.path.getsize(fp)
+                    except OSError:
+                        size = 0
+                w = int(item.get("width") or 0)
+                h = int(item.get("height") or 0)
+                resolution = f"{w}x{h}" if (w > 0 and h > 0) else ""
+                ext = Path(fp).suffix.lstrip(".").upper() or "FILE"
+                entries.append({
+                    "path": fp,
+                    "name": os.path.basename(fp),
+                    "size_bytes": size,
+                    "size_str": format_size(size),
+                    "width": w,
+                    "height": h,
+                    "resolution": resolution,
+                    "format": ext,
+                    "similarity": str(item.get("similarity") or ""),
+                    "duration": item.get("duration"),
+                })
+            if len(entries) < 2:
+                continue
+            entries.sort(key=lambda e: (e["width"] * e["height"], e["size_bytes"]), reverse=True)
+            total_size = sum(e["size_bytes"] for e in entries)
+            reclaimable = total_size - entries[0]["size_bytes"]
+            groups.append({
+                "count": len(entries),
+                "total_bytes": total_size,
+                "total_str": format_size(total_size),
+                "reclaimable_bytes": reclaimable,
+                "reclaimable_str": format_size(reclaimable),
+                "files": entries,
+            })
+
+        groups.sort(key=lambda g: g["reclaimable_bytes"], reverse=True)
+        total_reclaimable = sum(g["reclaimable_bytes"] for g in groups)
+        return {
+            "ok": True,
+            "read_only": True,
+            "root": abs_root,
+            "kind": kind,
+            "engine": "czkawka",
+            "engine_detail": f"Czkawka (Rust, perceptual {kind})",
+            "elapsed_sec": round(time.perf_counter() - started, 3),
+            "group_count": len(groups),
+            "total_reclaimable_bytes": total_reclaimable,
+            "total_reclaimable_str": format_size(total_reclaimable),
+            "groups": groups[:max_groups],
+        }
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

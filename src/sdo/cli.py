@@ -26,6 +26,7 @@ from .core.purge import purge_artifacts
 from .core.radar import scan_installers, scan_radar
 from .core.recycler import safe_recycle
 from .core.relocate import relocate_directory, scan_appdata
+from .core.similar import find_similar_media
 from .core.system import configure_utf8_io, format_size, read_history, render_bar
 from .core.treemap import generate_treemap_html
 from .core.vhdx import compact_vhdx
@@ -197,6 +198,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_ded.add_argument("--min-size-mb", type=float, default=10.0, help="Minimum file size in MB (default: 10)")
     p_ded.add_argument("--max-groups", type=int, default=50, help="Maximum duplicate groups to display (default: 50)")
     p_ded.add_argument("--json", action="store_true", help="Output structured JSON")
+
+    # similar (strictly read-only, never deletes)
+    p_sim = sub.add_parser("similar", help="Read-only perceptual similar image/video finder (Czkawka, side-by-side HTML report)")
+    p_sim.add_argument("path", help="Directory to scan for visually similar media")
+    p_sim.add_argument("--kind", choices=["image", "video"], default="image", help="Media type to scan (default: image)")
+    p_sim.add_argument("--min-size-kb", type=float, default=16.0, help="Minimum file size in KB (default: 16)")
+    p_sim.add_argument("--max-diff", type=int, default=5, help="Max perceptual diff for images, 0-40 (default: 5)")
+    p_sim.add_argument("--tolerance", type=int, default=10, help="Max frame diff tolerance for videos, 0-20 (default: 10)")
+    p_sim.add_argument("--max-groups", type=int, default=50, help="Maximum similar groups to return (default: 50)")
+    p_sim.add_argument("--html", action="store_true", help="Generate offline side-by-side HTML preview report")
+    p_sim.add_argument("--out", help="Output HTML report path (implies --html)")
+    p_sim.add_argument("--open", action="store_true", dest="open_browser", help="Open generated HTML report in browser (implies --html)")
+    p_sim.add_argument("--json", action="store_true", help="Output structured JSON")
 
     # recycle
     p_rec = sub.add_parser("recycle", help="Safely send a file/folder to Windows Recycle Bin with recovery memo")
@@ -513,6 +527,38 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(f"\n  Group #{idx} — {g['copies']}x {g['file_size_str']} (waste: {g['wasted_str']}, blake2b:{g['blake2b']})")
                 for fp in g["files"]:
                     print(f"    - {fp}")
+        return 0
+
+    if args.command == "similar":
+        res = find_similar_media(
+            args.path,
+            kind=args.kind,
+            min_size_kb=args.min_size_kb,
+            max_difference=args.max_diff,
+            tolerance=args.tolerance,
+            max_groups=args.max_groups,
+            html_report=args.html,
+            out_path=args.out,
+            open_browser=args.open_browser,
+        )
+        if args.json:
+            _emit_json(res)
+        else:
+            if not res.get("ok"):
+                print(f"Error: {res.get('error')}")
+                return 1
+            print(
+                f"[READ-ONLY] Similar {res['kind']}s in {res['root']}: {res['group_count']} groups | "
+                f"Est. reclaimable: {res['total_reclaimable_str']} ({res['elapsed_sec']}s)"
+            )
+            print("Note: Visual review required — AI variations / product colorways may look similar.")
+            for idx, g in enumerate(res["groups"], 1):
+                print(f"\n  Group #{idx} — {g['count']} items (est. reclaimable: {g['reclaimable_str']})")
+                for f in g["files"]:
+                    res_part = f" {f['resolution']}" if f.get("resolution") else ""
+                    print(f"    - [{f['format']}{res_part}] {f['size_str']}  {f['path']}")
+            if res.get("report_path"):
+                print(f"\nHTML preview report: {res['report_path']}")
         return 0
 
     if args.command == "recycle":
