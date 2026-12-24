@@ -1,7 +1,7 @@
 """Zero-dependency clean-environment EXE smoke test for CI releases.
 
 Usage:
-    python tools/ci_smoke_exe.py <path-to-turbo-zip> [--expected-version 2.3.2]
+    python tools/ci_smoke_exe.py <path-to-turbo-zip> [--expected-version 2.3.3]
 
 Unpacks the compiled portable ZIP into an isolated TemporaryDirectory, launches
 SmartDiskOrganizer.exe with a stripped Windows PATH (no Python/uv/Everything on PATH),
@@ -91,7 +91,7 @@ def main() -> int:
     expected_ver = args.expected_version
     if not expected_ver:
         m = re.search(r"-v?(\d+\.\d+\.\d+)-", zip_path.name)
-        expected_ver = m.group(1) if m else "2.3.2"
+        expected_ver = m.group(1) if m else "2.3.3"
 
     results: List[Tuple[str, bool, str]] = []
 
