@@ -483,6 +483,9 @@ def czkawka_similar_media(
                 h = int(item.get("height") or 0)
                 resolution = f"{w}x{h}" if (w > 0 and h > 0) else ""
                 ext = Path(fp).suffix.lstrip(".").upper() or "FILE"
+                sim_val = item.get("similarity")
+                if not sim_val and item.get("difference") is not None:
+                    sim_val = f"diff:{item['difference']}"
                 entries.append({
                     "path": fp,
                     "name": os.path.basename(fp),
@@ -492,7 +495,7 @@ def czkawka_similar_media(
                     "height": h,
                     "resolution": resolution,
                     "format": ext,
-                    "similarity": str(item.get("similarity") or ""),
+                    "similarity": str(sim_val or ""),
                     "duration": item.get("duration"),
                 })
             if len(entries) < 2:

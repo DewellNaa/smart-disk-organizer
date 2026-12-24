@@ -77,6 +77,10 @@ sdo installers --min-size-mb 10
 sdo radar --drives C,D --min-size-mb 500
 sdo dedupe D:\Downloads --min-size-mb 10
 
+# 只读相似图片/视频感知查重（Czkawka 驱动，严禁自动删，输出离线并排 HTML 预览页）
+sdo similar D:\Downloads --open
+sdo similar D:\Videos --kind video --tolerance 10 --open
+
 # WSL2 / Docker VHDX 虚拟盘发现与瘦身（默认仅预览，加 --execute 需管理员权限）
 sdo compact-vhdx
 sdo compact-vhdx "C:\Users\你的用户名\AppData\Local\Docker\wsl\disk\docker_data.vhdx" --execute
